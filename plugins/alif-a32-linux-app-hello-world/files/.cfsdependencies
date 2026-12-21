@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "packages": [
+    {
+      "name": "alif_linux_toolchain",
+      "version": "~2.3.0"
+    }
+  ]
+}

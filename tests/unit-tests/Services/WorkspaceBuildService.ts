@@ -13,31 +13,70 @@
  *
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
-import semver from "semver";
-import { readPackageIndex } from "@utilities/package-index.js";
 
 export const BUILD_TIMEOUT_MS = 600000;
 export const PKG_TIMEOUT_MS = 300000;
-export const WEST_TIMEOUT_MS = 900000;
 export const AI_BUILD_TIMEOUT_MS = 900000;
 export const VALIDATE_TIMEOUT_MS = 120000;
 export const BUILD_TEST_TIMEOUT_MS = 0;
-
-// Optional Zephyr modules a TFLM build needs. They are filtered out of the
-// west workspace by default, so they must be allowlisted and fetched before a
-// workspace that sets CONFIG_TENSORFLOW_LITE_MICRO can configure.
-const TFLM_WEST_MODULES = ["cmsis-dsp", "cmsis-nn", "tflite-micro"];
 
 // `cfsutil validate config` reports this when it cannot load the SoC data model
 // the .cfsconfig declares. It is only a warning and the command still exits 0,
 // but it means the run fell back to schema checking alone — see validateConfig.
 const DATA_MODEL_UNAVAILABLE = "data-model-unavailable";
 
+export const LOCAL_PACKAGE_TIMEOUT_MS = 600000;
+const LOCAL_BUILD_METADATA = "local";
+const NO_PACKAGES_TO_DELETE = "No local packages found matching pattern";
+const LOWER_BOUND_RANGE = /^(?:\^|~|>=)(\S+)$/;
+const PINNABLE_LOWER_BOUND = /^(\d+\.\d+\.(?:\d+-(?:[0-9A-Za-z-]+\.)*)?)(\d+)$/;
+const RECIPE_REQUIREMENT = /self\.requires\(\s*["']([^/"']+)\/([^"']+)["']/g;
+const REQUIREMENT_STUB =
+  'from conan import ConanFile\n\n\nclass Stub(ConanFile):\n    package_id_unknown_mode = "unrelated_mode"\n';
+
+/**
+ * Pins a `^`, `~` or `>=` range to the builds of its lower bound, by
+ * incrementing the bound's last number: `^2.5.1-b.1` becomes
+ * `>=2.5.1-b.1 <2.5.1-b.2`. Other versions are unchanged. The reasons are in
+ * `tests/README.md` under "Dependency reconcile".
+ */
+function pinnedRange({ name, version }: DeclaredPackage): string {
+  const lowerBound = LOWER_BOUND_RANGE.exec(version)?.[1];
+  if (lowerBound === undefined) {
+    return version;
+  }
+  const pinnable = PINNABLE_LOWER_BOUND.exec(lowerBound);
+  if (pinnable === null) {
+    throw new Error(
+      `Cannot pin ${name}/${version}: the lower bound must be a full ` +
+        "version ending in a dot-separated number, such as 2.5.0 or " +
+        "2.5.1-b.1.",
+    );
+  }
+  const [, head, last] = pinnable;
+  return `>=${lowerBound} <${head}${Number(last) + 1}`;
+}
+
 interface DeclaredPackage {
   name: string;
   version: string;
+}
+
+interface LocalRecipe {
+  directory: string;
+  name: string;
+  original?: DeclaredPackage;
 }
 
 // `cfsutil validate` emits one of two JSON shapes on stdout: the report below
@@ -57,6 +96,24 @@ interface ValidateConfigReport {
     valid?: boolean;
     diagnostics?: ValidateDiagnostic[];
   }[];
+}
+
+interface DependencyStatus {
+  name: string;
+  requiredVersion?: string;
+  installedVersion?: string;
+  status?: string;
+  reasonCode?: string;
+}
+
+interface DependencyReport {
+  manifestPath: string;
+  valid?: boolean;
+  packages: DependencyStatus[];
+}
+
+interface DependencyManifest {
+  packages: DeclaredPackage[];
 }
 
 interface CfsUtilRecovery {
@@ -80,8 +137,14 @@ export interface BuildConfig {
   buildWorkspaceLocation: string;
 }
 
+// Found, built and installed at most once per test process, then shared by
+// every service instance: each build test creates its own WorkspaceBuildService.
+let localRecipes: LocalRecipe[] | Error | undefined;
+const localPackages = new Map<string, DeclaredPackage | Error>();
+
 export class WorkspaceBuildService {
   private readonly validatedWorkspaces = new Set<string>();
+  private readonly reconciledWorkspaces = new Set<string>();
 
   /**
    * Reads the build-test environment configuration (`CFS_RUN_BUILD`,
@@ -125,9 +188,9 @@ export class WorkspaceBuildService {
    * reconcile inside `buildProject` runs too late to repair that, since the
    * overlay already exists by then.
    *
-   * Safe to call before `buildProject`: the reconcile is idempotent and returns
-   * early once every declared package is satisfied, so `buildProject` keeps
-   * owning the contract for callers that don't need this ordering.
+   * Safe to call before `buildProject`: a workspace is reconciled once per
+   * service instance, so `buildProject` skips the second pass and keeps owning
+   * the contract for callers that don't need this ordering.
    *
    * Also schema-validates the generated config here, which is the earliest
    * point it can be checked meaningfully (see `validateConfig`).
@@ -143,22 +206,14 @@ export class WorkspaceBuildService {
   /**
    * Reconciles the installed CFS packages to match the workspace's generated
    * `.cfsdependencies`, schema-validates the generated config (see
-   * `validateConfig`), fetches the optional Zephyr modules a TFLM project
-   * needs (see `ensureTflmModules`), compiles any declared AI model into
-   * source (see `ensureAiSources`), then compiles the project via
-   * `cfsutil tasks run build`.
-   * The reconcile first removes any installed package the workspace does not
-   * declare, or whose installed version does not satisfy the declared spec, then
-   * installs the manifest itself when anything is still missing — removing
-   * before installing so a stale transitive dependency (e.g. an older
-   * `zephyr_arm_toolchain`) cannot conflict with a package installed afterwards.
-   * Each build therefore sees exactly its declared dependency set. No package is
-   * special-cased: a workspace that
-   * declares a non-buildable version fails the build here rather than being
-   * masked. Uses an argument array (no shell on Linux/CI, a shell on Windows for
-   * the `.cmd`) so paths with spaces are passed literally, and inherits stdio so
-   * the real toolchain error surfaces on failure. Prints labeled markers so
-   * parallel (`mocha --parallel`) runs stay traceable.
+   * `validateConfig`), compiles any declared AI model into source (see
+   * `ensureAiSources`), then compiles the project via
+   * `cfsutil tasks run build`. The reconcile is described in
+   * `tests/README.md` under "Dependency reconcile". Uses an argument array
+   * (no shell on Linux/CI, a shell on Windows for the `.cmd`) so paths with
+   * spaces are passed literally, and inherits stdio so the real toolchain
+   * error surfaces on failure. Prints labeled markers so parallel
+   * (`mocha --parallel`) runs stay traceable.
    *
    * @param cfsUtil - The resolved cfsutil command.
    * @param workspaceDir - Absolute path to the generated workspace directory.
@@ -171,7 +226,6 @@ export class WorkspaceBuildService {
   ): void {
     this.reconcileDependencies(cfsUtil, workspaceDir);
     this.validateConfig(cfsUtil, workspaceDir);
-    this.ensureTflmModules(workspaceDir, projectPath);
     this.ensureAiSources(cfsUtil, workspaceDir);
     const label = workspaceDir.split(/[\\/]/).filter(Boolean).pop();
     console.log(`[build:start] ${label}`);
@@ -355,8 +409,8 @@ export class WorkspaceBuildService {
    *
    * Generating a workspace is two steps in every product path — the plugin
    * emits its files, then cfsutil's AI backend turns each declared `.tflite`
-   * or `.pth.tar` into source (`src/adi_tflm/*` for the `tflm` backend,
-   * `adi_cnn/*` for `izer`). Both the IDE (workspace creation and System
+   * into source (`src/adi_tflm/*` for the `tflm` backend).
+   * Both the IDE (workspace creation and System
    * Planner) and `cfsutil generate` run the pair; the harness calls only the
    * plugin, so without this the generated `aimodels.mk` points `-I`/`VPATH` at
    * a directory nobody created and the compile fails on a missing
@@ -415,281 +469,609 @@ export class WorkspaceBuildService {
     );
   }
 
-  private ensureTflmModules(workspaceDir: string, projectPath: string): void {
-    if (!this.projectUsesTflm(projectPath)) {
+  private reconcileDependencies(cfsUtil: string, workspaceDir: string): void {
+    const resolved = path.resolve(workspaceDir);
+    if (this.reconciledWorkspaces.has(resolved)) {
       return;
     }
 
-    console.log(`[tflm:west] ${path.basename(projectPath)} needs TFLM modules`);
-    const sdkDirs = this.resolveTflmSdkDirs(workspaceDir);
-    if (sdkDirs.length === 0) {
-      console.log(
-        "[tflm:west] no ADI Zephyr SDK installed for this workspace; leaving it as is",
+    const recipes = this.findLocalRecipes(cfsUtil, resolved);
+    const [rootRecipe, ...packageRecipes] = recipes;
+    const localNames = new Set(recipes.map((recipe) => recipe.name));
+    this.ensureLocalPackage(
+      cfsUtil,
+      resolved,
+      rootRecipe,
+      this.rootLocalVersion(),
+    );
+    const manifests = this.findDependencyManifests(resolved);
+    const declared = manifests.flatMap(
+      (manifestPath) => this.readManifest(manifestPath).packages,
+    );
+    const builtNames = new Set(
+      this.builtLocalPackages().map((local) => local.name),
+    );
+    const declaredRecipes = packageRecipes.filter((recipe) =>
+      declared.some((pkg) => pkg.name === recipe.name),
+    );
+    const pending = declaredRecipes.filter(
+      (recipe) => !builtNames.has(recipe.name),
+    );
+    const declaredNames = new Set([
+      ...builtNames,
+      ...declared.map((pkg) => pkg.name),
+    ]);
+    const pinnedDir = this.writePinnedCopies(resolved, manifests);
+    try {
+      // cfsutil fails outright on a declared package it can find neither
+      // installed nor published, so the check waits for any local build that
+      // is still pending. Such a reconcile installs anyway, and the
+      // re-validation below covers everything.
+      let pinnedReports =
+        pending.length > 0
+          ? []
+          : this.validateDependencies(cfsUtil, ["-w", pinnedDir]);
+      const unmet = pinnedReports.flatMap((report) =>
+        report.packages.filter((pkg) => pkg.status !== "installed"),
       );
-      return;
-    }
+      this.assertLocalBuildsSatisfy(resolved, unmet);
+      const undeclared = this.listInstalledPackages(cfsUtil).filter(
+        (pkg) => !declaredNames.has(pkg.name),
+      );
+      if (unmet.length > 0 || undeclared.length > 0 || pending.length > 0) {
+        this.removeUndeclaredPackages(cfsUtil, declaredNames);
 
-    const west = this.resolveWestCommand();
-    for (const topdir of sdkDirs) {
-      this.allowlistTflmModules(
-        path.join(topdir, "adi-zephyr-sdk", "west.yml"),
-      );
-      if (!existsSync(path.join(topdir, ".west", "config"))) {
-        this.runWest(west, topdir, ["init", "-l", "adi-zephyr-sdk"]);
+        for (const pkg of unmet) {
+          console.log(`[deps:install] ${pkg.name}/${pkg.requiredVersion}`);
+        }
+        const installDir = this.writePinnedCopies(
+          resolved,
+          manifests,
+          localNames,
+        );
+        try {
+          for (const manifestPath of this.findDependencyManifests(installDir)) {
+            this.runPackageCommand(cfsUtil, [
+              "pkg",
+              "install",
+              manifestPath,
+              "--acceptLicense",
+            ]);
+          }
+        } finally {
+          rmSync(installDir, { recursive: true, force: true });
+        }
+        for (const recipe of declaredRecipes) {
+          this.ensureLocalPackage(
+            cfsUtil,
+            resolved,
+            recipe,
+            this.declaredLocalVersion(recipe, declared),
+          );
+        }
+
+        pinnedReports = this.validateDependencies(cfsUtil, ["-w", pinnedDir]);
+        const failures = pinnedReports
+          .flatMap((report) => report.packages)
+          .filter((pkg) => pkg.status !== "installed");
+        if (failures.length > 0) {
+          throw new Error(
+            [
+              `cfsutil validate dependencies rejected ${path.basename(resolved)} after install, pinned to the lower bounds:`,
+              ...failures.map((pkg) => this.describeDependency(pkg)),
+            ].join("\n  "),
+          );
+        }
+        for (const local of this.builtLocalPackages()) {
+          this.assertLocalPackageInstalled(cfsUtil, local);
+        }
       }
 
-      const merged = this.mergeProjectFilter(
-        this.readWestConfig(west, topdir, "manifest.project-filter"),
+      const versions = new Set([
+        ...this.builtLocalPackages().map(
+          (local) => `${local.name}/${local.version}`,
+        ),
+        ...pinnedReports.flatMap((report) =>
+          report.packages.map((pkg) => `${pkg.name}/${pkg.installedVersion}`),
+        ),
+      ]);
+      console.log(
+        `[deps:installed] ${path.basename(resolved)} ${[...versions].join(" ")}`,
       );
-      this.runWest(west, topdir, [
-        "config",
-        "manifest.project-filter",
-        "--",
-        merged,
+    } finally {
+      rmSync(pinnedDir, { recursive: true, force: true });
+    }
+    this.reconciledWorkspaces.add(resolved);
+  }
+
+  /**
+   * Lists the workspace's dependency manifests the way
+   * `cfsutil validate dependencies -w` finds them: `.cfs/.cfsdependencies` at
+   * the workspace root and in each folder directly inside it.
+   */
+  private findDependencyManifests(workspaceDir: string): string[] {
+    const folders = readdirSync(workspaceDir)
+      .sort()
+      .map((name) => path.join(workspaceDir, name));
+    return [workspaceDir, ...folders]
+      .map((folder) => path.join(folder, ".cfs", ".cfsdependencies"))
+      .filter((manifestPath) => existsSync(manifestPath));
+  }
+
+  private readManifest(manifestPath: string): DependencyManifest {
+    return JSON.parse(
+      readFileSync(manifestPath, "utf-8"),
+    ) as DependencyManifest;
+  }
+
+  /**
+   * Copies the workspace's dependency manifests into a temporary folder laid
+   * out like the workspace, with each lower-bound range pinned to its bound
+   * (see `pinnedRange`), so that cfsutil's own validation and installs hold
+   * every dependency to the release the branch targets.
+   *
+   * The templates stay the only list of versions: a lower bound that is not
+   * raised for a new release holds that dependency on the older release.
+   * Packages named in `omit` are left out, and a manifest left with no
+   * packages is not written. The caller deletes the copy.
+   */
+  private writePinnedCopies(
+    workspaceDir: string,
+    manifests: string[],
+    omit = new Set<string>(),
+  ): string {
+    const copyDir = mkdtempSync(
+      path.join(path.dirname(workspaceDir), "cfs-pinned-"),
+    );
+    try {
+      const marker = path.join(".cfs", ".cfsworkspace");
+      mkdirSync(path.join(copyDir, ".cfs"));
+      copyFileSync(path.join(workspaceDir, marker), path.join(copyDir, marker));
+      for (const manifestPath of manifests) {
+        const manifest = this.readManifest(manifestPath);
+        manifest.packages = manifest.packages
+          .filter((pkg) => !omit.has(pkg.name))
+          .map((pkg) => ({ ...pkg, version: pinnedRange(pkg) }));
+        if (manifest.packages.length === 0) {
+          continue;
+        }
+        const target = path.join(
+          copyDir,
+          path.relative(workspaceDir, manifestPath),
+        );
+        mkdirSync(path.dirname(target), { recursive: true });
+        writeFileSync(target, JSON.stringify(manifest, null, 2));
+      }
+      return copyDir;
+    } catch (error) {
+      rmSync(copyDir, { recursive: true, force: true });
+      throw error;
+    }
+  }
+
+  /**
+   * Packages this repo's plugins from `plugins/dist` with one of the repo's
+   * Conan recipes (the root `conanfile.py`, or one under `packages/`), the same
+   * way its publish workflow does, and installs the result with
+   * `cfsutil pkg install --tar`. Runs at most once per recipe and test process:
+   * the root recipe on the first reconcile, any other on the first reconcile
+   * whose manifests declare its package, so only build tests pay for it.
+   *
+   * The build reads files from the installed package rather than from the
+   * repo (for example `cfsutil ai build` looks up `cfsai/backends/*.ini` across
+   * installed packages), so without this every build would run against the
+   * last published build instead of the plugins under test. The root build is
+   * versioned `<package.json version>+local`, any other
+   * `<declared lower bound>+local`, so logs show which one was used.
+   * `export-pkg` resolves the recipe's requirements although the package does
+   * not depend on them, and the temporary Conan home has no remotes, so an
+   * empty recipe stands in for each requirement at its lower bound. Like the
+   * CFS recipes it declares `package_id_unknown_mode = "unrelated_mode"`:
+   * without it Conan folds the requirement into the package ID, and
+   * `pkg install` then rejects the package against the real requirement.
+   * `cache save` stores only the package itself, and
+   * `pkg install --tar`, which uses no remote, then resolves the real
+   * requirement against what the reconcile has just installed.
+   * A failure is remembered and re-thrown for every later build test, since a
+   * branch that cannot package its own plugins is broken. When the process
+   * exits, including on SIGINT or SIGTERM, the local build is uninstalled and
+   * deleted from the CFS cache, and the build installed before the run started
+   * (if any) is reinstalled, so the IDE goes back to the developer's own
+   * plugins. Other packages are left as the last reconcile installed them. A
+   * `+local` build left by a killed run is removed instead, since it cannot be
+   * reinstalled.
+   */
+  private ensureLocalPackage(
+    cfsUtil: string,
+    workspaceDir: string,
+    recipe: LocalRecipe,
+    version: string,
+  ): DeclaredPackage {
+    let local = localPackages.get(recipe.name);
+    if (local === undefined) {
+      try {
+        local = this.installLocalPackage(
+          cfsUtil,
+          workspaceDir,
+          recipe,
+          version,
+        );
+      } catch (error) {
+        local = error as Error;
+      }
+      localPackages.set(recipe.name, local);
+    }
+    if (local instanceof Error) {
+      throw local;
+    }
+    return local;
+  }
+
+  private installLocalPackage(
+    cfsUtil: string,
+    workspaceDir: string,
+    recipe: LocalRecipe,
+    version: string,
+  ): DeclaredPackage {
+    if (!existsSync(path.resolve("plugins", "dist"))) {
+      throw new Error(
+        "plugins/dist is missing: run `yarn build` before the build tests.",
+      );
+    }
+    const { name } = recipe;
+    const reference = `${name}/${version}`;
+
+    return this.withConan(workspaceDir, (runConan, workDir) => {
+      runConan(["profile", "detect", "--exist-ok"]);
+      this.exportRequirementStubs(runConan, workDir, recipe.directory);
+      console.log(`[deps:local] packaging ${reference} from plugins/dist`);
+      runConan([
+        "export-pkg",
+        recipe.directory,
+        "--version",
+        version,
+        "--skip-binaries",
+        "--output-folder",
+        path.join(workDir, "out"),
+      ]);
+      const tarball = path.join(workDir, `${name}.tgz`);
+      runConan([
+        "cache",
+        "save",
+        "--no-source",
+        "--file",
+        tarball,
+        `${reference}:*`,
       ]);
 
-      if (this.tflmModulesPresent(topdir)) {
-        console.log(`[tflm:west] ${topdir} already prepared; skipping fetch`);
-        continue;
+      const previous = this.listInstalledPackages(cfsUtil).find(
+        (pkg) => pkg.name === name,
+      );
+      const replaced =
+        recipe.original !== undefined && !this.isLocalBuild(recipe.original)
+          ? recipe.original
+          : undefined;
+      const installed = { name, version };
+      process.once("exit", () => {
+        this.restoreReplacedPackage(cfsUtil, installed, replaced);
+      });
+      process.once("SIGINT", () => process.exit(130));
+      process.once("SIGTERM", () => process.exit(143));
+      if (previous !== undefined) {
+        if (!this.tryUninstallPackage(cfsUtil, name)) {
+          throw new Error(
+            `Cannot replace ${name}/${previous.version}: another installed package requires it.`,
+          );
+        }
+        if (this.isLocalBuild(previous)) {
+          this.tryDeletePackage(cfsUtil, `${name}/${previous.version}`);
+        }
       }
-      console.log(`[tflm:west] preparing ${topdir}`);
-      this.runWest(west, topdir, ["update", "--group-filter=-adi"]);
-      console.log(`[tflm:west] ready ${topdir}`);
-    }
-  }
-
-  private resolveTflmSdkDirs(workspaceDir: string): string[] {
-    const dirs = new Set<string>();
-    const index = readPackageIndex();
-    for (const pkg of this.readDeclaredPackages(workspaceDir)) {
-      if (!(pkg.name in index)) {
-        continue;
-      }
-      // The index records the conan package folder (.../<hash>/p); the west
-      // workspace the build uses is its sibling .../<hash>/f.
-      const topdir = path.join(path.dirname(index[pkg.name].path), "f");
-      if (existsSync(path.join(topdir, "adi-zephyr-sdk", "west.yml"))) {
-        dirs.add(topdir);
-      }
-    }
-    return [...dirs];
-  }
-
-  private readDeclaredPackages(workspaceDir: string): DeclaredPackage[] {
-    try {
-      const manifestPath = path.join(workspaceDir, ".cfs", ".cfsdependencies");
-      const manifest = JSON.parse(readFileSync(manifestPath, "utf-8")) as {
-        packages?: DeclaredPackage[];
-      };
-      return manifest.packages ?? [];
-    } catch {
-      return [];
-    }
-  }
-
-  private tflmModulesPresent(topdir: string): boolean {
-    return TFLM_WEST_MODULES.every((name) =>
-      [
-        path.join(topdir, "modules", "lib", name),
-        path.join(topdir, "optional", "modules", "lib", name),
-      ].some((dir) => existsSync(path.join(dir, ".git"))),
-    );
-  }
-
-  private projectUsesTflm(projectPath: string): boolean {
-    const candidates = [
-      path.join(projectPath, "prj.conf"),
-      ...this.listConfFiles(path.join(projectPath, "boards")),
-    ];
-
-    return candidates.some((file) => {
-      try {
-        return readFileSync(file, "utf-8").includes(
-          "CONFIG_TENSORFLOW_LITE_MICRO=y",
-        );
-      } catch {
-        return false;
-      }
+      this.tryDeletePackage(cfsUtil, reference);
+      this.runPackageCommand(cfsUtil, ["pkg", "install", "--tar", tarball]);
+      this.assertLocalPackageInstalled(cfsUtil, installed);
+      console.log(`[deps:local] installed ${reference}`);
+      return installed;
     });
   }
 
-  private listConfFiles(dir: string): string[] {
-    try {
-      return readdirSync(dir)
-        .filter((entry) => entry.endsWith(".conf"))
-        .map((entry) => path.join(dir, entry));
-    } catch {
-      return [];
-    }
-  }
-
-  private allowlistTflmModules(manifestPath: string): void {
-    let manifest: string;
-    try {
-      manifest = readFileSync(manifestPath, "utf-8");
-    } catch {
-      return;
-    }
-
-    const anchorPattern = /^([ \t]*)name-allowlist:[ \t]*\r?\n/m;
-    const anchor = anchorPattern.exec(manifest);
-    if (anchor === null) {
-      return;
-    }
-
-    const blockStart = anchor.index + anchor[0].length;
-    const itemPattern = /^([ \t]*)-[ \t]*(\S+)[ \t]*\r?\n/;
-    let cursor = blockStart;
-    let itemIndent: string | null = null;
-    const listed = new Set<string>();
-
-    for (;;) {
-      const line = itemPattern.exec(manifest.slice(cursor));
-      if (line === null || line.index !== 0) {
-        break;
-      }
-      if (itemIndent === null) {
-        itemIndent = line[1];
-      } else if (line[1] !== itemIndent) {
-        break;
-      }
-      listed.add(line[2]);
-      cursor += line[0].length;
-    }
-
-    const missing = TFLM_WEST_MODULES.filter((name) => !listed.has(name));
-    if (missing.length === 0 || itemIndent === null) {
-      return;
-    }
-
-    const eol = manifest.includes("\r\n") ? "\r\n" : "\n";
-    const addition = missing
-      .map((name) => `${itemIndent}- ${name}${eol}`)
-      .join("");
-    writeFileSync(
-      manifestPath,
-      manifest.slice(0, cursor) + addition + manifest.slice(cursor),
+  private exportRequirementStubs(
+    runConan: (args: string[]) => string,
+    workDir: string,
+    directory: string,
+  ): void {
+    const source = readFileSync(
+      path.resolve(directory, "conanfile.py"),
       "utf-8",
     );
-    console.log(`[tflm:west] allowlisted ${missing.join(", ")}`);
-  }
-
-  private resolveWestCommand(): string {
-    const override = process.env.CFS_WEST_CMD;
-    if (override) {
-      return override;
-    }
-
-    const installDir = process.env.CFS_INSTALL_DIR;
-    if (installDir) {
-      const bundled =
-        process.platform === "win32"
-          ? path.join(installDir, "Tools", "python", "Scripts", "west.exe")
-          : path.join(installDir, "Tools", "python", "bin", "west");
-      if (existsSync(bundled)) {
-        return bundled;
-      }
-    }
-
-    return "west";
-  }
-
-  private runWest(west: string, topdir: string, args: string[]): void {
-    execFileSync(west, args, {
-      cwd: topdir,
-      stdio: "inherit",
-      timeout: WEST_TIMEOUT_MS,
-      shell: process.platform === "win32",
-    });
-  }
-
-  private readWestConfig(west: string, topdir: string, key: string): string {
-    try {
-      return execFileSync(west, ["config", key], {
-        cwd: topdir,
-        timeout: WEST_TIMEOUT_MS,
-        shell: process.platform === "win32",
-        encoding: "utf-8",
-      }).trim();
-    } catch {
-      return "";
-    }
-  }
-
-  private mergeProjectFilter(current: string): string {
-    const kept = current
-      .split(",")
-      .map((entry) => entry.trim())
-      .filter(Boolean)
-      .filter(
-        (entry) => !TFLM_WEST_MODULES.includes(entry.replace(/^[+-]/, "")),
-      );
-    const additions = TFLM_WEST_MODULES.map((name) => `+${name}`);
-    return [...kept, ...additions].join(",");
-  }
-
-  private reconcileDependencies(cfsUtil: string, workspaceDir: string): void {
-    const manifestPath = path.join(workspaceDir, ".cfs", ".cfsdependencies");
-    let declared: DeclaredPackage[];
-    try {
-      const manifest = JSON.parse(readFileSync(manifestPath, "utf-8")) as {
-        packages?: DeclaredPackage[];
-      };
-      declared = manifest.packages ?? [];
-    } catch (error) {
-      // The build test reconciles against the workspace's generated
-      // `.cfsdependencies`; a missing or malformed manifest is a real defect,
-      // not a reason to skip reconciliation and build against cached packages.
-      throw new Error(
-        `Failed to read or parse ${manifestPath}: ${(error as Error).message}`,
-      );
-    }
-
-    const declaredByName = new Map(
-      declared.map((pkg) => [pkg.name, pkg.version]),
-    );
-
-    this.removeStalePackages(cfsUtil, declaredByName);
-
-    const remaining = new Map(
-      this.listInstalledPackages(cfsUtil).map((pkg) => [pkg.name, pkg.version]),
-    );
-    const missing = declared.filter((pkg) => {
-      const installedVersion = remaining.get(pkg.name);
-      return (
-        installedVersion === undefined ||
-        !this.versionSatisfies(installedVersion, pkg.version)
-      );
-    });
-    if (missing.length === 0) {
+    const requirements = [...source.matchAll(RECIPE_REQUIREMENT)];
+    if (requirements.length === 0) {
       return;
     }
-
-    for (const pkg of missing) {
-      console.log(`[deps:install] ${pkg.name}/${pkg.version}`);
+    const stubDir = path.join(workDir, "stub");
+    mkdirSync(stubDir);
+    writeFileSync(path.join(stubDir, "conanfile.py"), REQUIREMENT_STUB);
+    for (const [, name, range] of requirements) {
+      const lowerBound = range
+        .replace(/^\[/, "")
+        .split(/[\s,\]]/)[0]
+        .replace(/^[~^>=]+/, "");
+      runConan(["export", stubDir, "--name", name, "--version", lowerBound]);
     }
-
-    this.runPackageCommand(cfsUtil, [
-      "pkg",
-      "install",
-      manifestPath,
-      "--acceptLicense",
-    ]);
   }
 
-  private removeStalePackages(
+  /**
+   * Lists this repo's Conan recipes, the root `conanfile.py` first and then one
+   * per folder under `packages/`, with each package's name and the version
+   * installed when the test process started, which is the one the exit hook
+   * reinstalls. Done once per test process.
+   */
+  private findLocalRecipes(
     cfsUtil: string,
-    declaredByName: Map<string, string>,
+    workspaceDir: string,
+  ): LocalRecipe[] {
+    if (localRecipes === undefined) {
+      try {
+        localRecipes = this.inspectLocalRecipes(cfsUtil, workspaceDir);
+      } catch (error) {
+        localRecipes = error as Error;
+      }
+    }
+    if (localRecipes instanceof Error) {
+      throw localRecipes;
+    }
+    return localRecipes;
+  }
+
+  private inspectLocalRecipes(
+    cfsUtil: string,
+    workspaceDir: string,
+  ): LocalRecipe[] {
+    const packagesDir = path.resolve("packages");
+    const directories = [
+      ".",
+      ...(existsSync(packagesDir)
+        ? readdirSync(packagesDir)
+            .map((entry) => path.join("packages", entry))
+            .filter((directory) =>
+              existsSync(path.resolve(directory, "conanfile.py")),
+            )
+        : []),
+    ];
+    const installed = this.listInstalledPackages(cfsUtil);
+    return this.withConan(workspaceDir, (runConan) =>
+      directories.map((directory) => {
+        const { name } = JSON.parse(
+          runConan(["inspect", directory, "--format", "json"]),
+        ) as { name: string };
+        return {
+          directory,
+          name,
+          original: installed.find((pkg) => pkg.name === name),
+        };
+      }),
+    );
+  }
+
+  private withConan<T>(
+    workspaceDir: string,
+    use: (runConan: (args: string[]) => string, workDir: string) => T,
+  ): T {
+    const workDir = mkdtempSync(
+      path.join(path.dirname(workspaceDir), "cfs-local-pkg-"),
+    );
+    try {
+      const conan = this.resolveConan();
+      const conanEnv = {
+        ...process.env,
+        CONAN_HOME: path.join(workDir, "conan"),
+      };
+      return use(
+        (args) =>
+          execFileSync(conan, args, {
+            cwd: path.resolve("."),
+            env: conanEnv,
+            stdio: ["ignore", "pipe", "inherit"],
+            timeout: LOCAL_PACKAGE_TIMEOUT_MS,
+            encoding: "utf-8",
+          }),
+        workDir,
+      );
+    } finally {
+      rmSync(workDir, { recursive: true, force: true });
+    }
+  }
+
+  private rootLocalVersion(): string {
+    const { version } = JSON.parse(
+      readFileSync(path.resolve("package.json"), "utf-8"),
+    ) as { version: string };
+    return `${version}+${LOCAL_BUILD_METADATA}`;
+  }
+
+  private declaredLocalVersion(
+    recipe: LocalRecipe,
+    declared: DeclaredPackage[],
+  ): string {
+    const pkg = declared.find((candidate) => candidate.name === recipe.name);
+    const requiredVersion = pkg === undefined ? "" : pkg.version;
+    const lowerBound = LOWER_BOUND_RANGE.exec(requiredVersion)?.[1];
+    if (lowerBound === undefined) {
+      throw new Error(
+        `${recipe.name} is built from ${recipe.directory}, so manifests must declare it with a caret, tilde or >= range, not "${requiredVersion}".`,
+      );
+    }
+    return `${lowerBound}+${LOCAL_BUILD_METADATA}`;
+  }
+
+  private assertLocalBuildsSatisfy(
+    workspaceDir: string,
+    declared: DependencyStatus[],
+  ): void {
+    const builtNames = new Set(
+      this.builtLocalPackages().map((local) => local.name),
+    );
+    const rejected = declared.filter(
+      (pkg) => builtNames.has(pkg.name) && pkg.status !== "installed",
+    );
+    if (rejected.length > 0) {
+      throw new Error(
+        [
+          `${path.basename(workspaceDir)} declares a version the local build does not satisfy:`,
+          ...rejected.map((pkg) => this.describeDependency(pkg)),
+        ].join("\n  "),
+      );
+    }
+  }
+
+  private builtLocalPackages(): DeclaredPackage[] {
+    return [...localPackages.values()].filter(
+      (local): local is DeclaredPackage => !(local instanceof Error),
+    );
+  }
+
+  private restoreReplacedPackage(
+    cfsUtil: string,
+    local: DeclaredPackage,
+    replaced: DeclaredPackage | undefined,
+  ): void {
+    const reference = `${local.name}/${local.version}`;
+    try {
+      if (
+        this.isPackageInstalled(cfsUtil, local) &&
+        !this.tryUninstallPackage(cfsUtil, local.name)
+      ) {
+        throw new Error("another installed package requires it");
+      }
+    } catch (error) {
+      console.error(
+        `[deps:local] could not uninstall ${reference}: ${(error as Error).message}`,
+      );
+      return;
+    }
+    if (replaced !== undefined) {
+      const original = `${replaced.name}/${replaced.version}`;
+      try {
+        if (!this.isPackageInstalled(cfsUtil, replaced)) {
+          this.runPackageCommand(cfsUtil, ["pkg", "install", original]);
+          console.log(`[deps:local] restored ${original}`);
+        }
+      } catch (error) {
+        console.error(
+          `[deps:local] could not restore ${original}: ${(error as Error).message}`,
+        );
+      }
+    }
+    try {
+      if (this.tryDeletePackage(cfsUtil, reference)) {
+        console.log(`[deps:local] removed ${reference}`);
+      }
+    } catch (error) {
+      console.error(
+        `[deps:local] could not delete ${reference} from the CFS cache: ${(error as Error).message}`,
+      );
+    }
+  }
+
+  private isLocalBuild(pkg: DeclaredPackage): boolean {
+    return pkg.version.endsWith(`+${LOCAL_BUILD_METADATA}`);
+  }
+
+  private isPackageInstalled(
+    cfsUtil: string,
+    expected: DeclaredPackage,
+  ): boolean {
+    return this.listInstalledPackages(cfsUtil).some(
+      (pkg) => pkg.name === expected.name && pkg.version === expected.version,
+    );
+  }
+
+  private resolveConan(): string {
+    const installDir = process.env.CFS_INSTALL_DIR;
+    if (!installDir) {
+      throw new Error(
+        "CFS_INSTALL_DIR is not set: the build tests package plugins/dist with the kit's conan.",
+      );
+    }
+    const conan =
+      process.platform === "win32"
+        ? path.join(installDir, "Tools", "python", "Scripts", "conan.exe")
+        : path.join(installDir, "Tools", "python", "bin", "conan");
+    if (!existsSync(conan)) {
+      throw new Error(`The kit's conan was not found at ${conan}.`);
+    }
+    return conan;
+  }
+
+  private assertLocalPackageInstalled(
+    cfsUtil: string,
+    expected: DeclaredPackage,
+  ): void {
+    const current = this.listInstalledPackages(cfsUtil).find(
+      (pkg) => pkg.name === expected.name,
+    );
+    if (current === undefined) {
+      throw new Error(
+        `The local build is no longer installed: ${expected.name}/${expected.version}: not installed`,
+      );
+    }
+    if (current.version !== expected.version) {
+      throw new Error(
+        `The local build is no longer installed: ${expected.name}/${expected.version}: found ${current.version}`,
+      );
+    }
+  }
+
+  private validateDependencies(
+    cfsUtil: string,
+    target: string[],
+  ): DependencyReport[] {
+    const { stdout } = this.runValidate(cfsUtil, [
+      "validate",
+      "dependencies",
+      ...target,
+      "-f",
+      "json",
+    ]);
+    const parsed = this.parseValidateJson<DependencyReport[] | CfsUtilError>(
+      stdout,
+    );
+    if (!Array.isArray(parsed)) {
+      const detail =
+        parsed === undefined
+          ? [stdout.trim() || "(no output)"]
+          : this.describeCommandError(parsed);
+      throw new Error(
+        [
+          `cfsutil validate dependencies ${target.join(" ")} failed:`,
+          ...detail,
+        ].join("\n  "),
+      );
+    }
+    return parsed.map((report) => ({
+      ...report,
+      packages: Array.isArray(report.packages) ? report.packages : [],
+    }));
+  }
+
+  private describeDependency(pkg: DependencyStatus): string {
+    const installed =
+      pkg.installedVersion === undefined
+        ? ""
+        : ` (installed ${pkg.installedVersion})`;
+    const reason = pkg.reasonCode === undefined ? "" : ` [${pkg.reasonCode}]`;
+    return `${pkg.name}/${pkg.requiredVersion}: ${pkg.status}${installed}${reason}`;
+  }
+
+  private removeUndeclaredPackages(
+    cfsUtil: string,
+    declaredNames: Set<string>,
   ): void {
     const skipLogged = new Set<string>();
     for (;;) {
       let removedAny = false;
       for (const pkg of this.listInstalledPackages(cfsUtil)) {
-        const declaredVersion = declaredByName.get(pkg.name);
-        if (
-          declaredVersion !== undefined &&
-          this.versionSatisfies(pkg.version, declaredVersion)
-        ) {
+        if (declaredNames.has(pkg.name)) {
           continue;
         }
         if (this.tryUninstallPackage(cfsUtil, pkg.name)) {
@@ -706,19 +1088,6 @@ export class WorkspaceBuildService {
         break;
       }
     }
-  }
-
-  private versionSatisfies(installedVersion: string, spec: string): boolean {
-    if (semver.valid(installedVersion) === null) {
-      return false;
-    }
-    if (semver.valid(spec) !== null) {
-      return semver.eq(installedVersion, spec);
-    }
-    if (semver.validRange(spec) !== null) {
-      return semver.satisfies(installedVersion, spec);
-    }
-    return false;
   }
 
   private listInstalledPackages(cfsUtil: string): DeclaredPackage[] {
@@ -766,6 +1135,34 @@ export class WorkspaceBuildService {
         return false;
       }
       throw error;
+    }
+  }
+
+  private tryDeletePackage(cfsUtil: string, pattern: string): boolean {
+    try {
+      execFileSync(cfsUtil, ["pkg", "delete", pattern], {
+        stdio: "pipe",
+        timeout: PKG_TIMEOUT_MS,
+        shell: process.platform === "win32",
+        encoding: "utf-8",
+      });
+      return true;
+    } catch (error) {
+      const execError = error as {
+        status?: number | null;
+        stdout?: string;
+        stderr?: string;
+      };
+      const output = `${execError.stdout ?? ""} ${execError.stderr ?? ""}`
+        .replace(/[\s»]+/g, " ")
+        .trim();
+      if (
+        typeof execError.status !== "number" ||
+        !output.includes(NO_PACKAGES_TO_DELETE)
+      ) {
+        throw error;
+      }
+      return false;
     }
   }
 }

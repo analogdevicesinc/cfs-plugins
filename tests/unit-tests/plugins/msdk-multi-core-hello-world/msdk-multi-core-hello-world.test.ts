@@ -14,14 +14,15 @@
  */
 
 import { runWorkspacePluginSuite } from "@services/WorkspacePluginSuite.js";
-import { loadPluginInfo } from "@utilities/test-utilities.js";
+import { loadPluginInfo, msdkCodeGenFiles } from "@utilities/test-utilities.js";
 
 const pluginInfo = await loadPluginInfo(
   "plugins/dist/msdk-multi-core-hello-world/.cfsplugin",
 );
 
 const MSDK = "com.analog.project.msdk.plugin";
-const coreCodeGenFiles = ["soc_init.c", "soc_init.h", "config.mk", "memory.ld"];
+const coreCodeGenFiles = (project: { CoreId: string }, soc: string) =>
+  msdkCodeGenFiles(soc, project.CoreId);
 
 // Files common to every SoC; the RISC-V launch config is added below for every
 // SoC except MAX32690, which does not generate it.

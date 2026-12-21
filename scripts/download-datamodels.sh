@@ -6,7 +6,7 @@
 #   ./scripts/download-datamodels.sh [<pkg/version> ...]
 #
 # Each argument is a Conan package reference with a pinned version, e.g.:
-#   cfs_base_data_models/2.4.0
+#   cfs_base_data_models/2.5.0
 #
 # If no packages are given on the command line, the script reads them
 # from scripts/datamodel-packages.conf (one per line, comments ignored).
@@ -44,7 +44,7 @@ fi
 if [[ ${#PACKAGES[@]} -eq 0 ]]; then
   echo "Usage: $0 [<pkg/version> ...]" >&2
   echo "   or: list packages in scripts/datamodel-packages.conf" >&2
-  echo "Example: $0 cfs_base_data_models/2.4.0" >&2
+  echo "Example: $0 cfs_base_data_models/2.5.0" >&2
   exit 1
 fi
 
@@ -87,7 +87,7 @@ mkdir -p "$OUTPUT_DIR/socs"
 
 for PKG_REF in "${PACKAGES[@]}"; do
   if [[ "$PKG_REF" != */* ]]; then
-    echo "ERROR: Package must include a version (e.g. ${PKG_REF}/2.4.0)" >&2
+    echo "ERROR: Package must include a version (e.g. ${PKG_REF}/2.5.0)" >&2
     exit 1
   fi
 

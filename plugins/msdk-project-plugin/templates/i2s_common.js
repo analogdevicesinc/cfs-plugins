@@ -20,6 +20,19 @@ function getI2SBufferLength() {
   return getPeriConfigValue(it.instance, "LENGTH", "256");
 }
 
+// Return the buffer element type matching how the I2S driver accesses the
+// data buffers, which depends on the Word Length (BITS_WORD) setting.
+function getI2SBufferType() {
+  const bitsWord = parseInt(getPeriConfigValue(it.instance, "BITS_WORD", "1"), 10);
+  if (bitsWord > 16) {
+    return "uint32_t";
+  }
+  if (bitsWord > 8) {
+    return "uint16_t";
+  }
+  return "uint8_t";
+}
+
 // Return whether the TX mode is enabled
 function getI2STxEnable() {
   return getPeriConfigValue(it.instance, "TX_RX_MODE", "TX_RX") !== "RX_ONLY";

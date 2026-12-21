@@ -10,17 +10,8 @@
       "runToEntryPoint": "main",
       "servertype": "openocd",
       "serverpath": "${config:cfs.openocd.path}/bin/openocd",
-      "linux": {
-        "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.debuggerPath}-py",
-        "objdumpPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.paths}/arm-zephyr-eabi-objdump"
-      },
-      "windows": {
-        "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.debuggerPath}-py.exe",
-        "objdumpPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.paths}/arm-zephyr-eabi-objdump.exe"
-      },
-      "osx": {
-        "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.debuggerPath}"
-      },
+      "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.debuggerPath}-py",
+      "objdumpPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.paths}/arm-zephyr-eabi-objdump",
       "svdPath": "${config:cfs.cmsis.svdFile}",
       "searchDir": ["${config:cfs.openocd.path}/share/openocd/scripts"],
       "configFiles": [
@@ -46,19 +37,16 @@
       "type": "cortex-debug",
       "runToEntryPoint": "main",
       "servertype": "jlink",
+      "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.debuggerPath}-py",
+      "objdumpPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.paths}/arm-zephyr-eabi-objdump",
       "linux": {
-        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe",
-        "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.debuggerPath}-py",
-        "objdumpPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.paths}/arm-zephyr-eabi-objdump"
+        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe"
       },
       "windows": {
-        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCL.exe",
-        "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.debuggerPath}-py.exe",
-        "objdumpPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.paths}/arm-zephyr-eabi-objdump.exe"
+        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCL.exe"
       },
       "osx": {
-        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe",
-        "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.debuggerPath}"
+        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe"
       },
       "device": "${config:cfs.jlink.device}",
       "interface": "swd",
@@ -83,17 +71,8 @@
       "runToEntryPoint": "main",
       "servertype": "openocd",
       "serverpath": "${config:cfs.openocd.path}/bin/openocd",
-      "linux": {
-        "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.debuggerPath}-py",
-        "objdumpPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.paths}/arm-zephyr-eabi-objdump"
-      },
-      "windows": {
-        "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.debuggerPath}-py.exe",
-        "objdumpPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.paths}/arm-zephyr-eabi-objdump.exe"
-      },
-      "osx": {
-        "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.debuggerPath}"
-      },
+      "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.debuggerPath}-py",
+      "objdumpPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.paths}/arm-zephyr-eabi-objdump",
       "device": "${config:cfs.jlink.device}",
       "interface": "swd",
       "svdPath": "${config:cfs.cmsis.svdFile}",
@@ -116,17 +95,8 @@
       "type": "cortex-debug",
       "request": "launch",
       "servertype": "external",
-      "linux": {
-        "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.debuggerPath}-py",
-        "objdumpPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.paths}/arm-zephyr-eabi-objdump"
-      },
-      "windows": {
-        "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.debuggerPath}-py.exe",
-        "objdumpPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.paths}/arm-zephyr-eabi-objdump.exe"
-      },
-      "osx": {
-        "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.debuggerPath}"
-      },
+      "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.debuggerPath}-py",
+      "objdumpPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.paths}/arm-zephyr-eabi-objdump",
       "gdbTarget": "localhost: ${config:cfs.coreDump.gdbServerPort}",
       "svdPath": "${config:cfs.cmsis.svdFile}",
       "executable": "${workspaceFolder}/build/zephyr/zephyr.elf",

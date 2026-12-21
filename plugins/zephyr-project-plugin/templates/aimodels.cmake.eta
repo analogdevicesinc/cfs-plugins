@@ -8,7 +8,7 @@
 <% } else { %>
 # No models in project - empty file. 
 <% } %>
-<% if (usesAIBackend("tflm")) { %>
+<% if (usesAIBackend("tflm") || usesAIBackend("vela")) { %>
 
 # Since Zephyr doesn't support the C++ ABI for thread-safe initialization of 
 # local statics and the constructors don't appear to require thread safety, 
@@ -21,5 +21,14 @@ zephyr_compile_options($<$<COMPILE_LANGUAGE:CXX>:${NO_THREADSAFE_STATICS}>)
 file(GLOB app_sources src/adi_tflm/*)
 target_sources(app PRIVATE ${app_sources})
 target_include_directories(app PRIVATE src/adi_tflm)
+
+<% } %>
+<% if (usesAIBackend("executorch")) { %>
+
+# Include ADI generated ExecuTorch sources
+
+file(GLOB et_sources src/adi_et/*)
+target_sources(app PRIVATE ${et_sources})
+target_include_directories(app PRIVATE src/adi_et)
 
 <% } %>

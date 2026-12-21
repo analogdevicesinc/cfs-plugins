@@ -1,0 +1,6 @@
+{
+  "cfs.project.target": "<%= it.soc %>",
+  "cfs.project.firmwarePlatform": "Linux",
+  "cfs.alif.linuxImage": "BASE_IMAGE2_SCP_SSH",
+  "cfs.alif.skipOspi": false
+}

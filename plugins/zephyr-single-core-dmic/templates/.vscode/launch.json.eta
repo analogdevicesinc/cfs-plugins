@@ -1,0 +1,44 @@
+<%~ include("@normalizeSoc", it) %>
+<% const gdbPath = '${cfs:tool.path.arm.zephyr.eabi.toolchain.debuggerPath}-py'; %>
+<% const objdumpPath = '${cfs:tool.path.arm.zephyr.eabi.toolchain.paths}/arm-zephyr-eabi-objdump'; %>
+{
+  "configurations": [
+    {
+      "name": "CFS: Debug with JlinkGDBServer and JLink (ARM Embedded)",
+      "executable": "${workspaceFolder}/build/zephyr/zephyr.elf",
+      "cwd": "${config:cfs.debugPath}",
+      "request": "launch",
+      "type": "cortex-debug",
+      "runToEntryPoint": "main",
+      "servertype": "external",
+      "gdbPath": "<%~ gdbPath %>",
+      "objdumpPath": "<%~ objdumpPath %>",
+      "device": "${config:cfs.jlink.device}",
+      "interface": "swd",
+      "svdPath": "${config:cfs.cmsis.svdFile}",
+      "gdbTarget": "localhost:2331",
+      "preLaunchCommands": [
+        "set logging overwrite on",
+        "set logging file debug-arm.log",
+        "set logging on",
+        "tbreak abort",
+        "tbreak _exit",
+        "set remotetimeout 60"
+      ],
+      "preLaunchTask": "CFS: flash & run (JLink)"
+    },
+    {
+      "name": "CFS: Launch Core Dump Analysis",
+      "type": "cortex-debug",
+      "request": "launch",
+      "servertype": "external",
+      "gdbPath": "<%~ gdbPath %>",
+      "objdumpPath": "<%~ objdumpPath %>",
+      "gdbTarget": "localhost: ${config:cfs.coreDump.gdbServerPort}",
+      "svdPath": "${config:cfs.cmsis.svdFile}",
+      "executable": "${workspaceFolder}/build/zephyr/zephyr.elf",
+      "cwd": "${workspaceFolder}",
+      "overrideLaunchCommands": []
+    }
+  ]
+}

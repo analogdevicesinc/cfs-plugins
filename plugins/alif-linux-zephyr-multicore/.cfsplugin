@@ -1,0 +1,201 @@
+{
+  "pluginName": "A32 Linux + M55 Zephyr multi-core",
+  "pluginId": "com.analog.workspace.alif.linux.zephyr.multicore",
+  "pluginDescription": "Creates a workspace that runs a prebuilt Linux image on the Cortex-A32 and a 'blinky' Zephyr application on each Cortex-M55 core (HE and HP) of the Alif Ensemble E8, and flashes all three to MRAM and OSPI with one task.",
+  "pluginVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
+  "pluginApiVersion": 1,
+  "author": "Analog Devices, Inc.",
+  "firmwarePlatform": "zephyr",
+  "supportedSocs": [
+    {
+      "name": "AE822FA0E5597LS0",
+      "board": "DevKit-E8",
+      "package": "FBGA"
+    }
+  ],
+  "features": {
+    "workspace": {
+      "files": [
+        {
+          "src": "files/.cfsdependencies",
+          "dst": ".cfs"
+        },
+        {
+          "src": "files/README.md",
+          "dst": "a32/README.md"
+        },
+        {
+          "src": "files/alif/scripts/configure_setools.py",
+          "dst": "a32/scripts/configure_setools.py"
+        },
+        {
+          "src": "files/alif/scripts/flash_common.py",
+          "dst": "a32/scripts/flash_common.py"
+        },
+        {
+          "src": "files/a32/scripts/flash_multicore.py",
+          "dst": "a32/scripts/flash_multicore.py"
+        },
+        {
+          "src": "files/alif/scripts/linux_images.py",
+          "dst": "a32/scripts/linux_images.py"
+        },
+        {
+          "src": "files/alif/scripts/list_linux_images.py",
+          "dst": "a32/scripts/list_linux_images.py"
+        },
+        {
+          "src": "files/alif/scripts/rtt_server.py",
+          "dst": "a32/scripts/rtt_server.py"
+        },
+        {
+          "src": "files/a32/scripts/zephyr_check.py",
+          "dst": "a32/scripts/zephyr_check.py"
+        },
+        {
+          "src": "files/a32/scripts/multicore_layout.json",
+          "dst": "a32/scripts/multicore_layout.json"
+        },
+        {
+          "src": "files/a32/.vscode/cfs.tasks.json",
+          "dst": "a32/.vscode/cfs.tasks.json"
+        },
+        {
+          "src": "files/cm55_he/.vscode/cfs.tasks.json",
+          "dst": "cm55_he/.vscode/cfs.tasks.json"
+        },
+        {
+          "src": "files/cm55_he/README.md",
+          "dst": "cm55_he/README.md"
+        },
+        {
+          "src": "files/cm55_he/src/main.c",
+          "dst": "cm55_he/src/main.c"
+        },
+        {
+          "src": "files/cm55_hp/.vscode/cfs.tasks.json",
+          "dst": "cm55_hp/.vscode/cfs.tasks.json"
+        },
+        {
+          "src": "files/cm55_hp/app.overlay",
+          "dst": "cm55_hp/app.overlay"
+        },
+        {
+          "src": "files/cm55_hp/README.md",
+          "dst": "cm55_hp/README.md"
+        },
+        {
+          "src": "files/cm55_hp/src/main.c",
+          "dst": "cm55_hp/src/main.c"
+        },
+        {
+          "src": "files/zephyr/CMakeLists.txt",
+          "dst": "cm55_he/CMakeLists.txt"
+        },
+        {
+          "src": "files/zephyr/CMakeLists.txt",
+          "dst": "cm55_hp/CMakeLists.txt"
+        },
+        {
+          "src": "files/zephyr/.vscode/c_cpp_properties.json",
+          "dst": "cm55_he/.vscode/c_cpp_properties.json"
+        },
+        {
+          "src": "files/zephyr/.vscode/c_cpp_properties.json",
+          "dst": "cm55_hp/.vscode/c_cpp_properties.json"
+        },
+        {
+          "src": "files/zephyr/Kconfig",
+          "dst": "cm55_he/"
+        },
+        {
+          "src": "files/zephyr/Kconfig",
+          "dst": "cm55_hp/"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/fault-analyzer.json",
+          "dst": ".cfs/gdb_toolbox/configs/fault-analyzer.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/memory-dump.json",
+          "dst": ".cfs/gdb_toolbox/configs/memory-dump.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/register-dump.json",
+          "dst": ".cfs/gdb_toolbox/configs/register-dump.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/thread-analyzer.json",
+          "dst": ".cfs/gdb_toolbox/configs/thread-analyzer.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/crash-cause-zephyr.json",
+          "dst": ".cfs/gdb_toolbox/configs/crash-cause-zephyr.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/heap-analyzer.json",
+          "dst": ".cfs/gdb_toolbox/configs/heap-analyzer.json"
+        },
+        {
+          "src": "files/gdb_toolbox/gdb/fault-analyzer-arm.gdb",
+          "dst": ".cfs/gdb_toolbox/gdb/fault-analyzer-arm.gdb"
+        },
+        {
+          "src": "files/gdb_toolbox/gdb/thread-analyzer.gdb",
+          "dst": ".cfs/gdb_toolbox/gdb/thread-analyzer.gdb"
+        },
+        {
+          "src": "files/gdb_toolbox/gdb/crash-cause-zephyr.gdb",
+          "dst": ".cfs/gdb_toolbox/gdb/crash-cause-zephyr.gdb"
+        },
+        {
+          "src": "files/gdb_toolbox/gdb/heap-analyzer.gdb",
+          "dst": ".cfs/gdb_toolbox/gdb/heap-analyzer.gdb"
+        },
+        {
+          "src": "files/zephyr/scripts/release_m55_mailbox.py",
+          "dst": "cm55_he/scripts/release_m55_mailbox.py"
+        },
+        {
+          "src": "files/zephyr/scripts/release_m55_mailbox.py",
+          "dst": "cm55_hp/scripts/release_m55_mailbox.py"
+        }
+      ],
+      "templates": [
+        {
+          "src": "templates/workspace-name.code-workspace.eta",
+          "dst": "${context.workspaceName}.code-workspace"
+        },
+        {
+          "src": "templates/linux/linux-settings.json.eta",
+          "dst": "a32/.vscode/settings.json"
+        },
+        {
+          "src": "templates/zephyr/prj.conf.eta",
+          "dst": "cm55_he/prj.conf"
+        },
+        {
+          "src": "templates/zephyr/prj.conf.eta",
+          "dst": "cm55_hp/prj.conf"
+        },
+        {
+          "src": "templates/zephyr/.vscode/settings.json.eta",
+          "dst": "cm55_he/.vscode/settings.json"
+        },
+        {
+          "src": "templates/zephyr/.vscode/settings.json.eta",
+          "dst": "cm55_hp/.vscode/settings.json"
+        },
+        {
+          "src": "templates/zephyr/.vscode/launch.json.eta",
+          "dst": "cm55_he/.vscode/launch.json"
+        },
+        {
+          "src": "templates/zephyr/.vscode/launch.json.eta",
+          "dst": "cm55_hp/.vscode/launch.json"
+        }
+      ]
+    }
+  }
+}

@@ -261,8 +261,8 @@ VPATH += $(CMSIS_ROOT)/Device/Maxim/$(TARGET_UC)/Source
 # Enabling SBT integration will add some special rules, such as "make sla", "make scpa", etc.
 
 # Configuration variables:
-#	SBT : 	Toggle SBT integration.  Set to 1 to enable, or 0
-# 			to disable
+#	SBT : 	Toggle SBT integration.  Set in project.mk (1 to enable,
+# 			0 to disable)
 #	MAXIM_SBT_DIR : Specify the location of the SBT tool binaries.  This defaults to
 #					Tools/SBT in the MaximSDK.  The standalone SBT installer will override
 #					this via an environment variable.
@@ -273,7 +273,6 @@ VPATH += $(CMSIS_ROOT)/Device/Maxim/$(TARGET_UC)/Source
 #					However, if there are multiple secure part #s for the target
 #					microcontroller this variable may need to be changed.
 
-SBT ?= 0
 ifeq ($(SBT), 1)
 MAXIM_SBT_DIR ?= $(MAXIM_PATH)/Tools/SBT
 MAXIM_SBT_DIR := $(subst \,/,$(MAXIM_SBT_DIR))

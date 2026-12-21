@@ -1,0 +1,187 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build",
+      "id": "build",
+      "type": "shell",
+      "command": "west build -b ${config:cfs.project.board}",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "pristine build",
+      "id": "pristine build",
+      "type": "shell",
+      "command": "west build -b ${config:cfs.project.board} --pristine=always",
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      },
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "clean",
+      "id": "clean",
+      "type": "shell",
+      "windows": {
+        "command": "if exist build rmdir /s /q build"
+      },
+      "osx": {
+        "command": "rm -rf build"
+      },
+      "linux": {
+        "command": "rm -rf build"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "flash & run (JLink)",
+      "id": "flash-run-jlink",
+      "type": "shell",
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      },
+      "dependsOn": ["build"],
+      "problemMatcher": [],
+      "windows": {
+        "command": "python \"${workspaceFolder}/scripts/configure_setools.py\" AB1C1F4M51820PH0 && west flash && powershell -NoProfile -Command \"Get-CimInstance Win32_Process | Where-Object Name -EQ 'JLinkGDBServerCL.exe' | Where-Object CommandLine -Like '*-device * -if SWD -nohalt -nogui -rtttelnetport 19021*' | Invoke-CimMethod -MethodName Terminate | Out-Null; Start-Sleep 1; Start-Process '${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCL.exe' '-device ${config:cfs.jlink.device} -if SWD -nohalt -nogui -rtttelnetport 19021' -WindowStyle Hidden\"",
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "PYTHONHOME": "",
+            "PYTHONPATH": "",
+            "PATH": "${cfs:tool.path.alif.setools}/bin;${cfs:tool.path.zephyr}/bin;${cfs:tool.path.arm.zephyr.eabi.toolchain}/arm-zephyr-eabi/bin;${config:cfs.sdk.path}/Utils/cfsutil/bin;${config:cfs.sdk.path}/Tools/cmake/bin;${config:cfs.sdk.path}/Tools/dtc/bin;${config:cfs.sdk.path}/Tools/git/cmd;${config:cfs.sdk.path}/Tools/git/bin;${config:cfs.sdk.path}/Tools/git/usr/bin;${config:cfs.sdk.path}/Tools/python;${config:cfs.sdk.path}/Tools/python/bin;${config:cfs.sdk.path}/Tools/python/Scripts;${config:cfs.sdk.path};${env:PATH}",
+            "PYTHON_CMD": "none",
+            "CMAKE_PREFIX_PATH": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_SDK_INSTALL_DIR": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_BASE": "${cfs:tool.path.zephyr}/zephyr",
+            "ALIF_SE_TOOLS_DIR": "${cfs:tool.path.alif.setools}"
+          }
+        }
+      },
+      "osx": {
+        "command": "python3 \"${workspaceFolder}/scripts/configure_setools.py\" AB1C1F4M51820PH0 && west flash && (pkill -f '[J]LinkGDBServerCLExe -device [^ ]+ -if SWD -nohalt -nogui -rtttelnetport 19021'; sleep 1; nohup \"${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe\" -device ${config:cfs.jlink.device} -if SWD -nohalt -nogui -rtttelnetport 19021 >/dev/null 2>&1 &)",
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "PYTHONHOME": "",
+            "PYTHONPATH": "",
+            "PATH": "${cfs:tool.path.alif.setools}/bin:${cfs:tool.path.zephyr}/bin:${cfs:tool.path.arm.zephyr.eabi.toolchain}/arm-zephyr-eabi/bin:${config:cfs.sdk.path}/Utils/cfsutil/bin:${config:cfs.sdk.path}/Tools/cmake/bin:${config:cfs.sdk.path}/Tools/dtc/bin:${config:cfs.sdk.path}/Tools/git/cmd:${config:cfs.sdk.path}/Tools/git/bin:${config:cfs.sdk.path}/Tools/git/usr/bin:${config:cfs.sdk.path}/Tools/python/bin:${config:cfs.sdk.path}:${env:PATH}",
+            "PYTHON_CMD": "none",
+            "CMAKE_PREFIX_PATH": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_SDK_INSTALL_DIR": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_BASE": "${cfs:tool.path.zephyr}/zephyr",
+            "ALIF_SE_TOOLS_DIR": "${cfs:tool.path.alif.setools}"
+          }
+        }
+      },
+      "linux": {
+        "command": "python3 \"${workspaceFolder}/scripts/configure_setools.py\" AB1C1F4M51820PH0 && west flash && (pkill -f '[J]LinkGDBServerCLExe -device [^ ]+ -if SWD -nohalt -nogui -rtttelnetport 19021'; sleep 1; nohup \"${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe\" -device ${config:cfs.jlink.device} -if SWD -nohalt -nogui -rtttelnetport 19021 >/dev/null 2>&1 &)",
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "PYTHONHOME": "",
+            "PYTHONPATH": "",
+            "PATH": "${cfs:tool.path.alif.setools}/bin:${cfs:tool.path.zephyr}/bin:${cfs:tool.path.arm.zephyr.eabi.toolchain}/arm-zephyr-eabi/bin:${config:cfs.sdk.path}/Utils/cfsutil/bin:${config:cfs.sdk.path}/Tools/cmake/bin:${config:cfs.sdk.path}/Tools/dtc/bin:${config:cfs.sdk.path}/Tools/git/cmd:${config:cfs.sdk.path}/Tools/git/bin:${config:cfs.sdk.path}/Tools/git/usr/bin:${config:cfs.sdk.path}/Tools/python/bin:${config:cfs.sdk.path}:${env:PATH}",
+            "PYTHON_CMD": "none",
+            "CMAKE_PREFIX_PATH": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_SDK_INSTALL_DIR": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_BASE": "${cfs:tool.path.zephyr}/zephyr",
+            "ALIF_SE_TOOLS_DIR": "${cfs:tool.path.alif.setools}"
+          }
+        }
+      }
+    },
+    {
+      "label": "erase",
+      "id": "erase-mram",
+      "type": "shell",
+      "windows": {
+        "command": "python \"${workspaceFolder}/scripts/configure_setools.py\" <%= it.soc.toUpperCase() %> --erase",
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "PYTHONHOME": "",
+            "PYTHONPATH": "",
+            "PATH": "${config:cfs.sdk.path}/Tools/python;${config:cfs.sdk.path}/Tools/git/usr/bin;${config:cfs.sdk.path};${env:PATH}",
+            "PYTHON_CMD": "none",
+            "CMAKE_PREFIX_PATH": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_SDK_INSTALL_DIR": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_BASE": "${cfs:tool.path.zephyr}/zephyr",
+            "ALIF_SE_TOOLS_DIR": "${cfs:tool.path.alif.setools}"
+          }
+        }
+      },
+      "osx": {
+        "command": "python3 \"${workspaceFolder}/scripts/configure_setools.py\" <%= it.soc.toUpperCase() %> --erase",
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "PYTHONHOME": "",
+            "PYTHONPATH": "",
+            "PATH": "${config:cfs.sdk.path}/Tools/python/bin:${config:cfs.sdk.path}/Tools/git/usr/bin:${config:cfs.sdk.path}:${env:PATH}",
+            "PYTHON_CMD": "none",
+            "CMAKE_PREFIX_PATH": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_SDK_INSTALL_DIR": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_BASE": "${cfs:tool.path.zephyr}/zephyr",
+            "ALIF_SE_TOOLS_DIR": "${cfs:tool.path.alif.setools}"
+          }
+        }
+      },
+      "linux": {
+        "command": "python3 \"${workspaceFolder}/scripts/configure_setools.py\" <%= it.soc.toUpperCase() %> --erase",
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "PYTHONHOME": "",
+            "PYTHONPATH": "",
+            "PATH": "${config:cfs.sdk.path}/Tools/python/bin:${config:cfs.sdk.path}/Tools/git/usr/bin:${config:cfs.sdk.path}:${env:PATH}",
+            "PYTHON_CMD": "none",
+            "CMAKE_PREFIX_PATH": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_SDK_INSTALL_DIR": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_BASE": "${cfs:tool.path.zephyr}/zephyr",
+            "ALIF_SE_TOOLS_DIR": "${cfs:tool.path.alif.setools}"
+          }
+        }
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "start Zephyr core dump GDB server",
+      "id": "start-zephyr-core-dump-gdb-server",
+      "type": "shell",
+      "command": "python \"${command:cfs.tool.path.zephyr}/zephyr/scripts/coredump/coredump_gdbserver.py\" \"${config:cfs.coreDump.elfFile}\" \"${config:cfs.coreDump.binFile}\" --port ${config:cfs.coreDump.gdbServerPort} -v",
+      "group": {
+        "kind": "analyze",
+        "isDefault": false
+      },
+      "problemMatcher": [],
+      "dependsOn": []
+    },
+    {
+      "label": "start Zephyr core dump log parser",
+      "id": "coredump-serial-log-parser",
+      "type": "shell",
+      "command": "python \"${command:cfs.tool.path.zephyr}/zephyr/scripts/coredump/coredump_serial_log_parser.py\" \"${config:cfs.coreDump.logFile}\" \"${config:cfs.coreDump.binFile}\"",
+      "group": {
+        "kind": "analyze",
+        "isDefault": false
+      },
+      "problemMatcher": [],
+      "dependsOn": []
+    }
+  ]
+}

@@ -249,6 +249,11 @@
           "condition": "${!context.cfsconfig.Projects.find(proj => proj.ProjectId === context.projectId)?.Secure && (context.cfsconfig.Soc.toLowerCase() !== 'max32666' || context.cfsconfig.Projects?.find(p => p.ProjectId == context.projectId).CoreId === 'CM4-0')}"
         },
         {
+          "src": "templates/memory_sla.ld.eta",
+          "dst": "memory_sla.ld",
+          "condition": "${['max32650','max32662','max32666','max32672','max32690'].includes(context.cfsconfig.Soc.toLowerCase()) && context.cfsconfig.Projects?.find(p => p.ProjectId == context.projectId).CoreId !== 'RV' && (context.cfsconfig.Soc.toLowerCase() !== 'max32666' || context.cfsconfig.Projects?.find(p => p.ProjectId == context.projectId).CoreId === 'CM4-0')}"
+        },
+        {
           "src": "templates/s_ns_access_overlay.cmake.eta",
           "dst": "s_ns_access_overlay.cmake",
           "condition": "${context.cfsconfig.Projects.find(proj => proj.ProjectId === context.projectId)?.Secure}"

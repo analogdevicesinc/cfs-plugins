@@ -1,11 +1,11 @@
       "AIModels" : [
         {
-          "Name": "Hello World Float 32",
+          "Name": "Hello World Int 8",
           "Files" : {
 <% if (['max32657','max32658'].includes(it.soc.toLowerCase())) { %>
-            "Model" : "./m33/hello_world_f32.tflite"
+            "Model" : "./m33/hello_world_i8.tflite"
 <% } else { %>
-            "Model" : "./m4/hello_world_f32.tflite"
+            "Model" : "./m4/hello_world_i8.tflite"
 <% } %>
           },
           "Target": {
@@ -18,7 +18,7 @@
           "Backend" : {
             "Name" : "tflm",
             "Extensions" : {
-              "Symbol" : "hello_world_model_f32",
+              "Symbol" : "hello_world_model_i8",
               "Section" : ".data"
             }
           },

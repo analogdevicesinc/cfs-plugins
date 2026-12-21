@@ -1,0 +1,23 @@
+{
+  "configurations": [
+    {
+      "name": "Win32",
+      "includePath": ["${workspaceFolder}/**"],
+      "cStandard": "c17",
+      "intelliSenseMode": "gcc-arm"
+    },
+    {
+      "name": "Linux",
+      "includePath": ["${workspaceFolder}/**"],
+      "cStandard": "c17",
+      "intelliSenseMode": "gcc-arm"
+    },
+    {
+      "name": "Mac",
+      "includePath": ["${workspaceFolder}/**"],
+      "cStandard": "c17",
+      "intelliSenseMode": "gcc-arm"
+    }
+  ],
+  "version": 4
+}

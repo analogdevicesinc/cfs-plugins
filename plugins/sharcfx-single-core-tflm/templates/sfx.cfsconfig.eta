@@ -118,9 +118,9 @@
       },
       "AIModels" : [
         {
-          "Name": "hello_world_model_f32",
+          "Name": "hello_world_model_i8",
           "Files" : {
-            "Model" : "sfx/hello_world_f32.tflite"
+            "Model" : "sfx/hello_world_i8.tflite"
           },
           "Target": {
             "Core": "FX"
@@ -128,7 +128,7 @@
           "Backend" : {
             "Name" : "tflm",
             "Extensions" : {
-              "Symbol" : "hello_world_model_f32",
+              "Symbol" : "hello_world_model_i8",
               "Section" : ".data"
             }
           },

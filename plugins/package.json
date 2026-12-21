@@ -1,7 +1,7 @@
 {
   "name": "plugins",
   "packageManager": "yarn@4.2.2",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "type": "module",
   "scripts": {
     "lint": "eslint . --ext ts ",
@@ -10,7 +10,7 @@
     "clean": "shx rm -rf .rollup.cache dist"
   },
   "dependencies": {
-    "cfs-plugins-sdk": "https://github.com/analogdevicesinc/codefusion-studio.git#workspace=cfs-plugins-sdk&tag=V2.4.0"
+    "cfs-plugins-sdk": "https://github.com/analogdevicesinc/codefusion-studio.git#workspace=cfs-plugins-sdk&tag=V2.5.0"
   },
   "devDependencies": {
     "fast-glob": "^3.3.3"

@@ -1,0 +1,44 @@
+# This file was generated using Analog Devices CodeFusion Studio.
+# https://github.com/analogdevicesinc/codefusion-studio
+#
+# Generated at: <%= new Date().toISOString() %> 
+#
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) <%= new Date().getFullYear() %> Analog Devices, Inc.
+
+<%~ include("@normalizeSoc", it) %>
+
+# Build for debug (no optimizations) by default
+CONFIG_DEBUG=y
+CONFIG_NO_OPTIMIZATIONS=y
+
+# Enable DMIC, DMA for the microphones
+CONFIG_AUDIO=y
+CONFIG_AUDIO_DMIC=y
+CONFIG_LOG=y
+CONFIG_LOG_MODE_DEFERRED=y
+CONFIG_LOG_BUFFER_SIZE=4096
+CONFIG_DMA=y
+CONFIG_ALIF_PDM_USE_DMA=y
+CONFIG_DYNAMIC_INTERRUPTS=y
+
+# Enable Zephyr core dump support
+CONFIG_DEBUG_COREDUMP=y
+CONFIG_DEBUG_COREDUMP_MEMORY_DUMP_LINKER_RAM=y
+CONFIG_SYS_HEAP_RUNTIME_STATS=y
+CONFIG_DEBUG_COREDUMP_THREADS_METADATA=y
+
+CONFIG_DEBUG_COREDUMP_BACKEND_LOGGING=y
+CONFIG_SMP=n
+CONFIG_PRINTK=y
+CONFIG_LOG=y
+
+CONFIG_HEAP_MEM_POOL_SIZE=8192
+CONFIG_MAIN_STACK_SIZE=16384
+
+CONFIG_HW_STACK_PROTECTION=y
+
+# Send the console (printf/printk) over SEGGER RTT instead of a UART
+CONFIG_USE_SEGGER_RTT=y
+CONFIG_RTT_CONSOLE=y
+CONFIG_UART_CONSOLE=n

@@ -22,6 +22,8 @@
 # Copyright (c) <%= new Date().getFullYear() %> Analog Devices, Inc.
 
 <%~ include("@normalizeSoc", it) %>
+<% const alifCoreDump = ["AE822FA0E5597LS0", "AB1C1F4M51820PH0"].includes(it.projectInflectionPoint(it.soc)); %>
+<% const maxCoreDump = ["MAX32650", "MAX32655", "MAX32657", "MAX32658", "MAX32660", "MAX32662", "MAX32666", "MAX32670", "MAX32672", "MAX32690", "MAX78000", "MAX78002"].includes(it.projectInflectionPoint(it.soc)); %>
 
 CONFIG_GPIO=y
 
@@ -34,19 +36,30 @@ CONFIG_THREAD_NAME=y
 CONFIG_DEBUG_THREAD_INFO=y
 CONFIG_THREAD_ANALYZER=y
 
-<% if (["MAX32650", "MAX32655", "MAX32657", "MAX32658", "MAX32660", "MAX32662", "MAX32666", "MAX32670", "MAX32672", "MAX32690", "MAX78000", "MAX78002"].includes(it.projectInflectionPoint(it.soc))) { %>
+<% if (it.soc.startsWith("AE8") || it.soc.startsWith("AB1")) { %>
+# Send the console (printf/printk) over SEGGER RTT instead of a UART
+CONFIG_USE_SEGGER_RTT=y
+CONFIG_RTT_CONSOLE=y
+CONFIG_UART_CONSOLE=n
+<% } %>
+
+<% if (maxCoreDump || alifCoreDump) { %>
 # Enable Zephyr core dump support
 CONFIG_DEBUG_COREDUMP=y
+CONFIG_DEBUG_COREDUMP_MEMORY_DUMP_LINKER_RAM=y
+CONFIG_SYS_HEAP_RUNTIME_STATS=y
+CONFIG_DEBUG_COREDUMP_THREADS_METADATA=y
+
+<% if (maxCoreDump) { %>
+# Enable flash support
+CONFIG_FLASH=y
 CONFIG_DEBUG_COREDUMP_BACKEND_FLASH_PARTITION=y
-CONFIG_DEBUG_COREDUMP_MEMORY_DUMP_THREADS=y
+<% } else { %>
+CONFIG_DEBUG_COREDUMP_BACKEND_LOGGING=y
+<% } %>
 CONFIG_SMP=n
 CONFIG_PRINTK=y
 CONFIG_LOG=y
 
 CONFIG_HEAP_MEM_POOL_SIZE=8192
-CONFIG_MAIN_STACK_SIZE=16384
-
-
-# Enable flash support
-CONFIG_FLASH=y
-<% } %>
+CONFIG_MAIN_STACK_SIZE=16384<% } %>

@@ -4,7 +4,7 @@
       "path": ".cfs"
     },
     {
-      "path": "<%= it.soc.toLowerCase() === 'max32657' || it.soc.toLowerCase() === 'max32658' ? 'm33' : it.soc.toLowerCase() === 'max32666' ? 'm4-0' : 'm4' %>"
+      "path": "<%= ['ae822fa0e5597ls0', 'ab1c1f4m51820ph0'].includes(it.soc.toLowerCase()) ? 'CM55_HE' : it.soc.toLowerCase() === 'max32657' || it.soc.toLowerCase() === 'max32658' ? 'm33' : it.soc.toLowerCase() === 'max32666' ? 'm4-0' : 'm4' %>"
     }
   ],
   "settings": {

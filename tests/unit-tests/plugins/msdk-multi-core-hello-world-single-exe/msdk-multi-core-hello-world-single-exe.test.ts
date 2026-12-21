@@ -14,7 +14,7 @@
  */
 
 import { runWorkspacePluginSuite } from "@services/WorkspacePluginSuite.js";
-import { loadPluginInfo } from "@utilities/test-utilities.js";
+import { loadPluginInfo, msdkCodeGenFiles } from "@utilities/test-utilities.js";
 
 const pluginInfo = await loadPluginInfo(
   "plugins/dist/msdk-multi-core-hello-world-single-exe/.cfsplugin",
@@ -71,7 +71,7 @@ runWorkspacePluginSuite(pluginInfo, {
     {
       projectId: "CM4-0",
       pluginId: MSDK,
-      files: ["soc_init.c", "soc_init.h", "config.mk", "memory.ld"],
+      files: (project, soc) => msdkCodeGenFiles(soc, project.CoreId),
     },
     {
       projectId: "CM4-1",

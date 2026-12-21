@@ -18,7 +18,7 @@ import path from "node:path";
 
 // Subset of the package manager's `.cfsPackages` index entry we rely on. The
 // index maps an installed package name to its on-disk conan package folder,
-// exactly what `cfsutil pkg path <name>` returns (a 2.4.0 command that is
+// exactly what `cfsutil pkg path <name>` returns (a 2.4.0+ command that is
 // absent from the 2.3.0 kit, so we read the same index file directly).
 export interface PackageIndexEntry {
   path: string;

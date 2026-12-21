@@ -1,0 +1,44 @@
+<%~ include("@coreDump", it) %>
+<%~ include("@normalizeSoc", it) %>
+<%
+  const isHP = it.relativeFilePath.includes("cm55_hp");
+  // board/svd/jlink device differ per core and per SoC (Alif part)
+  const coreSoc = (isHP
+    ? {
+        AE822FA0E5597LS0: {
+          board: "alif_e8_dk/ae822fa0e5597xx0/rtss_hp",
+          svdFile: "AE822FA0E5597LS0_CM55_HP_View.svd",
+          jlinkDevice: "AE822FA0E5597_HP",
+        },
+        AE402FA0E5597LE0: {
+          board: "alif_e8_dk/ae402fa0e5597xx0/rtss_hp",
+          svdFile: "AE402FA0E5597LE0_CM55_HP_View.svd",
+          jlinkDevice: "AE402FA0E5597_HP",
+        },
+      }
+    : {
+        AE822FA0E5597LS0: {
+          board: "alif_e8_dk/ae822fa0e5597xx0/rtss_he",
+          svdFile: "AE822FA0E5597LS0_CM55_HE_View.svd",
+          jlinkDevice: "AE822FA0E5597_HE",
+        },
+        AE402FA0E5597LE0: {
+          board: "alif_e8_dk/ae402fa0e5597xx0/rtss_he",
+          svdFile: "AE402FA0E5597LE0_CM55_HE_View.svd",
+          jlinkDevice: "AE402FA0E5597_HE",
+        },
+      })[it.soc];
+%>
+{
+  "cfs.configureWorkspace": "Yes",
+  "cfs.project.board": "<%= coreSoc.board %>",
+  "cfs.programFile": "${workspaceFolder}/build/zephyr/<%= isHP ? "zephyr" : "zephyr_he" %>.elf",
+  "cfs.debugPath": "${workspaceFolder}/build/zephyr",
+  "cfs.cmsis.svdFile": "${command:cfs.tool.path.zephyr}/tools/alif_ensemble-cmsis-dfp/Debug/SVD/<%= coreSoc.svdFile %>",
+  "cfs.cmsis.pack": "None",
+  "cfs.project.target": "<%= it.projectInflectionPoint(it.soc) %>",
+  "cfs.jlink.device": "<%= coreSoc.jlinkDevice %>",
+  "cfs.coreDump.address": "<%= it.coreDumpAddress(it.soc) %>",
+  "cfs.project.toolchain.id": "arm.zephyr.eabi.toolchain",
+  "cfs.project.firmwarePlatform": "Zephyr"
+}

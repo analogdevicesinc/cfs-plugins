@@ -562,13 +562,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/semver@npm:^7.8.0":
-  version: 7.8.0
-  resolution: "@types/semver@npm:7.8.0"
-  checksum: 10c0/46a1f38e36013448b279798e8b134e7e8de3b3630b1f40683903b9d57d36dd1d70838515570ed9a149fa09e9c381b9e39319b58d7b9f3b929b42ae2becff7aa3
-  languageName: node
-  linkType: hard
-
 "@types/sinon@npm:^17.0.3":
   version: 17.0.3
   resolution: "@types/sinon@npm:17.0.3"
@@ -939,14 +932,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cfs-plugins-sdk@https://github.com/analogdevicesinc/codefusion-studio.git#workspace=cfs-plugins-sdk&tag=V2.4.0":
+"cfs-plugins-sdk@https://github.com/analogdevicesinc/codefusion-studio.git#workspace=cfs-plugins-sdk&tag=V2.5.0":
   version: 1.0.0
-  resolution: "cfs-plugins-sdk@https://github.com/analogdevicesinc/codefusion-studio.git#workspace=cfs-plugins-sdk&commit=559c1cf7c0a569f9a9b8b771a48fd6521db78316"
+  resolution: "cfs-plugins-sdk@https://github.com/analogdevicesinc/codefusion-studio.git#workspace=cfs-plugins-sdk&commit=5ad19b17d3d57975af36ab1a466ce58f86d6498c"
   dependencies:
-    cfs-types: "npm:^2.4.0"
+    cfs-types: "npm:^2.5.0"
     eta: "npm:^3.5.0"
     fast-glob: "npm:^3.3.3"
-  checksum: 10c0/12c7d8244fcd19ad40d377c6fd8a19ce15f6f2f2eedc1c5317f95aeb6309faa7929493119b394461a1e6f6f75dad7ace452214e347e35db37d4e40420c590165
+  checksum: 10c0/c0e5794adbc63d10664f771b877935d7a8956924e7084df818cbaa0fd0515524ab126ab46dadfa0a6daf308a5ff326a53d540df54a8b226a1f20da5abd2983f2
   languageName: node
   linkType: hard
 
@@ -962,7 +955,6 @@ __metadata:
     "@types/chai-as-promised": "npm:^8"
     "@types/mocha": "npm:^10.0.10"
     "@types/node": "npm:24"
-    "@types/semver": "npm:^7.8.0"
     "@types/sinon": "npm:^17.0.3"
     "@typescript-eslint/eslint-plugin": "npm:^8.35.0"
     "@typescript-eslint/parser": "npm:^8.35.0"
@@ -978,7 +970,6 @@ __metadata:
     rollup: "npm:^4.34.8"
     rollup-plugin-copy: "npm:^3.5.0"
     rollup-plugin-typescript-resolve: "npm:^1.0.1"
-    semver: "npm:^7.8.5"
     shx: "npm:^0.3.4"
     sinon: "npm:^19.0.2"
     ts-node: "npm:^10.9.2"
@@ -987,17 +978,17 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"cfs-types@https://github.com/analogdevicesinc/codefusion-studio.git#workspace=cfs-types&tag=V2.4.0":
-  version: 2.4.0
-  resolution: "cfs-types@https://github.com/analogdevicesinc/codefusion-studio.git#workspace=cfs-types&commit=559c1cf7c0a569f9a9b8b771a48fd6521db78316"
-  checksum: 10c0/0b4208132a20b4c1b6936e8391bb04cd77e54149e98a31fd78b5f8e7feb005b836ac26f5a63b84ace7b9defae4ce597ca7c437af2cd8d27eadb3086f95716011
+"cfs-types@https://github.com/analogdevicesinc/codefusion-studio.git#workspace=cfs-types&tag=V2.5.0":
+  version: 2.5.0
+  resolution: "cfs-types@https://github.com/analogdevicesinc/codefusion-studio.git#workspace=cfs-types&commit=5ad19b17d3d57975af36ab1a466ce58f86d6498c"
+  checksum: 10c0/f272471d58bddb12115b7fa768195b0a68b9b1028114c7a7e519b5241eac9f3fc0e60df55d0140c277fdb4f7452db426ff811365ae2933f9d684576c34547a0c
   languageName: node
   linkType: hard
 
-"cfsconfig-template-check@https://github.com/analogdevicesinc/codefusion-studio.git#workspace=cfsconfig-template-check&tag=V2.4.0":
-  version: 2.4.0
-  resolution: "cfsconfig-template-check@https://github.com/analogdevicesinc/codefusion-studio.git#workspace=cfsconfig-template-check&commit=559c1cf7c0a569f9a9b8b771a48fd6521db78316"
-  checksum: 10c0/1f01fb668340bd0e10d873968d64eb60e809d0b5c69c6b832e570772a818f6fee897e0ad52b68020d85f3a9f8ea0bba284b8699b1b02841281693439b550c2e3
+"cfsconfig-template-check@https://github.com/analogdevicesinc/codefusion-studio.git#workspace=cfsconfig-template-check&tag=V2.5.0":
+  version: 2.5.0
+  resolution: "cfsconfig-template-check@https://github.com/analogdevicesinc/codefusion-studio.git#workspace=cfsconfig-template-check&commit=5ad19b17d3d57975af36ab1a466ce58f86d6498c"
+  checksum: 10c0/25e22a8912431e949b65198d113f6e13ed0c07be04b2545f349d41b7a8f3ab65b4090908b4caf12c32d69e391e46230d52cc237dee8de8bc794cb3f98e627082
   languageName: node
   linkType: hard
 
@@ -2493,7 +2484,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "plugins@workspace:plugins"
   dependencies:
-    cfs-plugins-sdk: "https://github.com/analogdevicesinc/codefusion-studio.git#workspace=cfs-plugins-sdk&tag=V2.4.0"
+    cfs-plugins-sdk: "https://github.com/analogdevicesinc/codefusion-studio.git#workspace=cfs-plugins-sdk&tag=V2.5.0"
     fast-glob: "npm:^3.3.3"
   languageName: unknown
   linkType: soft
@@ -2771,15 +2762,6 @@ __metadata:
   bin:
     semver: bin/semver.js
   checksum: 10c0/88f33e148b210c153873cb08cfe1e281d518aaa9a666d4d148add6560db5cd3c582f3a08ccb91f38d5f379ead256da9931234ed122057f40bb5766e65e58adaf
-  languageName: node
-  linkType: hard
-
-"semver@npm:^7.8.5":
-  version: 7.8.5
-  resolution: "semver@npm:7.8.5"
-  bin:
-    semver: bin/semver.js
-  checksum: 10c0/b1f3127a5be8125a94f37188b361c212466c292c6910adce3ec106cff5dc211ccaedc4739c11bb70fda59d6fc1f040a9bca289f4e093451521a2372e5231fe0c
   languageName: node
   linkType: hard
 

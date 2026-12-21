@@ -1,0 +1,12 @@
+/*
+ * Copyright (c) 2026 Analog Devices, Inc.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * Each M55 core's dedicated Ethos-U55 NPU (ethosu0) is disabled on the B1, E8
+ * devicetree by default.
+ */
+&ethosu0 {
+	status = "okay";
+};

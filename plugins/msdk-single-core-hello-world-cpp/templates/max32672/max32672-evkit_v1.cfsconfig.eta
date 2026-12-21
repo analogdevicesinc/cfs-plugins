@@ -21,9 +21,17 @@
         {
           "Name": "SRAM",
           "StartAddress": "0x20000000",
-          "Size": 204800,
+          "Size": 163840,
           "IsOwner": true,
           "Access": "R/W",
+          "Config": {}
+        },
+        {
+          "Name": "ECC_Check_Bits",
+          "StartAddress": "0x20028000",
+          "Size": 40960,
+          "IsOwner": true,
+          "Access": "R",
           "Config": {}
         }
       ],

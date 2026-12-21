@@ -1,0 +1,132 @@
+{
+  "pluginName": "Zephyr Single Core TensorFlow AI Keyword Spotting",
+  "pluginDescription": "Single Core Zephyr TensorFlow Lite Micro (TFLM) Keyword Spotting on the Ethos-U55 NPU",
+  "pluginId": "com.analog.zephyr.workspace.tflm.kws",
+  "pluginVersion": "1.1.0",
+  "schemaVersion": "1.2.0",
+  "author": "Analog Devices, Inc.",
+  "firmwarePlatform": "zephyr",
+  "supportedSocs": [
+    {
+      "name": "AB1C1F4M51820PH0",
+      "board": "DevKit-B1",
+      "package": "FBGA",
+      "dataModelVersion": "^1.0.0",
+      "cores": [
+        "M55_HE"
+      ]
+    }
+  ],
+  "features": {
+    "workspace": {
+      "files": [
+        {
+          "src": "files/model.tflite",
+          "dst": "CM55_HE/model.tflite"
+        },
+        {
+          "src": "files/dataset.bin",
+          "dst": "CM55_HE/dataset.bin"
+        },
+        {
+          "src": "files/README.rst",
+          "dst": "CM55_HE/README.rst"
+        },
+        {
+          "src": "files/src/main.cpp",
+          "dst": "CM55_HE/src/main.cpp"
+        },
+        {
+          "src": "files/alif/Kconfig",
+          "dst": "CM55_HE/"
+        },
+        {
+          "src": "files/alif/scripts/configure_setools.py",
+          "dst": "CM55_HE/scripts/configure_setools.py"
+        },
+        {
+          "src": "files/CMakeLists.txt",
+          "dst": "CM55_HE/CMakeLists.txt"
+        },
+        {
+          "src": "files/app.overlay",
+          "dst": "CM55_HE/app.overlay"
+        },
+        {
+          "src": "files/.vscode/c_cpp_properties.json",
+          "dst": "CM55_HE/.vscode/c_cpp_properties.json"
+        },
+        {
+          "src": "files/.vscode/launch.json",
+          "dst": "CM55_HE/.vscode/launch.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/fault-analyzer.json",
+          "dst": ".cfs/gdb_toolbox/configs/fault-analyzer.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/memory-dump.json",
+          "dst": ".cfs/gdb_toolbox/configs/memory-dump.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/register-dump.json",
+          "dst": ".cfs/gdb_toolbox/configs/register-dump.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/thread-analyzer.json",
+          "dst": ".cfs/gdb_toolbox/configs/thread-analyzer.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/crash-cause-zephyr.json",
+          "dst": ".cfs/gdb_toolbox/configs/crash-cause-zephyr.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/heap-analyzer.json",
+          "dst": ".cfs/gdb_toolbox/configs/heap-analyzer.json"
+        },
+        {
+          "src": "files/gdb_toolbox/gdb/fault-analyzer-arm.gdb",
+          "dst": ".cfs/gdb_toolbox/gdb/fault-analyzer-arm.gdb"
+        },
+        {
+          "src": "files/gdb_toolbox/gdb/thread-analyzer.gdb",
+          "dst": ".cfs/gdb_toolbox/gdb/thread-analyzer.gdb"
+        },
+        {
+          "src": "files/gdb_toolbox/gdb/crash-cause-zephyr.gdb",
+          "dst": ".cfs/gdb_toolbox/gdb/crash-cause-zephyr.gdb"
+        },
+        {
+          "src": "files/gdb_toolbox/gdb/heap-analyzer.gdb",
+          "dst": ".cfs/gdb_toolbox/gdb/heap-analyzer.gdb"
+        }
+      ],
+      "templates": [
+        {
+          "src": "templates/.cfsdependencies.eta",
+          "dst": ".cfs/.cfsdependencies"
+        },
+        {
+          "src": "templates/.cfsconfig.eta",
+          "dst": ".cfs/${context.soc.toLowerCase()}-${context.package.toLowerCase()}.cfsconfig"
+        },
+        {
+          "src": "templates/alif/.vscode/cfs.tasks.json.eta",
+          "dst": "CM55_HE/.vscode/cfs.tasks.json"
+        },
+        {
+          "src": "templates/alif/.vscode/settings.json.eta",
+          "dst": "CM55_HE/.vscode/settings.json"
+        },
+        {
+          "src": "templates/prj.conf.eta",
+          "dst": "CM55_HE/prj.conf"
+        },
+        {
+          "src": "templates/workspace-name.code-workspace.eta",
+          "dst": "${context.workspaceName}.code-workspace"
+        }
+      ]
+    }
+  }
+}

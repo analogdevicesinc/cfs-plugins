@@ -55,14 +55,19 @@ class ZephyrProjectPlugin
   private systemConfig: CfsJsonSystemConfig;
 
   constructor(protected cfsPluginInfo: CfsPluginInfo) {
+    const { project, codegen } = cfsPluginInfo.features;
+    if (!project || !codegen) {
+      throw new Error(
+        "zephyr-project-plugin requires 'project' and 'codegen' features in its .cfsplugin manifest"
+      );
+    }
+
+    const pluginDir = path.dirname(cfsPluginInfo.pluginPath);
     this.projectGenerator = new CfsEtaProjectGenerator(
-      path.dirname(cfsPluginInfo.pluginPath),
-      cfsPluginInfo.features.project
+      pluginDir,
+      project
     );
-    this.codeGenerator = new CfsEtaCodeGenerator(
-      path.dirname(cfsPluginInfo.pluginPath),
-      cfsPluginInfo.features.codegen
-    );
+    this.codeGenerator = new CfsEtaCodeGenerator(pluginDir, codegen);
     this.propertyProvider = new PropertyProvider(cfsPluginInfo);
     this.projectConfig = new CfsJsonProjectConfig(cfsPluginInfo);
     this.systemConfig = new CfsJsonSystemConfig(cfsPluginInfo);

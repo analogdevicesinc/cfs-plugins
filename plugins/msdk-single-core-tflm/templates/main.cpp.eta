@@ -58,31 +58,38 @@ limitations under the License.
 static constexpr uint32_t kCpuCyclesPerTmrTick = 2U;
 
 <% } %>
-int RunFloat32Model() {
-  const tflite::Model* model = ::tflite::GetModel(hello_world_model_f32);
+int RunInt8Model() {
+  const tflite::Model* model = ::tflite::GetModel(hello_world_model_i8);
   TFLITE_CHECK_EQ(model->version(), TFLITE_SCHEMA_VERSION);
 
   // Call op resolver function provided by ADI generated file to avoid
   // having to identify which operators are used by the model. 
-  tflite::MicroMutableOpResolver<HELLO_WORLD_MODEL_F32_NUM_OPERATORS> op_resolver;
-  TF_LITE_ENSURE_STATUS(adi_resolve_ops_hello_world_model_f32(op_resolver));
+  tflite::MicroMutableOpResolver<HELLO_WORLD_MODEL_I8_NUM_OPERATORS> op_resolver;
+  TF_LITE_ENSURE_STATUS(adi_resolve_ops_hello_world_model_i8(op_resolver));
 
   tflite::MicroInterpreter interpreter(model, 
                                        op_resolver, 
-                                       hello_world_model_f32_arena,
-                                       HELLO_WORLD_MODEL_F32_ARENA_SIZE);
+                                       hello_world_model_i8_arena,
+                                       HELLO_WORLD_MODEL_I8_ARENA_SIZE);
   TF_LITE_ENSURE_STATUS(interpreter.AllocateTensors());
 
   size_t used = interpreter.arena_used_bytes();
 
   printf("TFLM arena usage: \n- Used=%u bytes\n- Total=%u bytes\n- Free=%u bytes\n",
-        (unsigned int)used, (unsigned int)HELLO_WORLD_MODEL_F32_ARENA_SIZE, (unsigned int)(HELLO_WORLD_MODEL_F32_ARENA_SIZE - used));
+        (unsigned int)used, (unsigned int)HELLO_WORLD_MODEL_I8_ARENA_SIZE, (unsigned int)(HELLO_WORLD_MODEL_I8_ARENA_SIZE - used));
 
   // Check if the predicted output is within a small range of the
   // expected output
   float epsilon = 0.05f;
   constexpr int kNumTestValues = 4;
   float golden_inputs[kNumTestValues] = {0.f, 1.f, 3.f, 5.f};
+  
+  // Get quantization parameters for input and output
+  float input_scale = interpreter.input(0)->params.scale;
+  int input_zero_point = interpreter.input(0)->params.zero_point;
+  float output_scale = interpreter.output(0)->params.scale;
+  int output_zero_point = interpreter.output(0)->params.zero_point;
+  
   bool pass = 0;
   int fails = 0;
 <% if (it.soc.toLowerCase() === "max32690") { %>
@@ -97,7 +104,9 @@ int RunFloat32Model() {
 
 <% } %>
   for (int i = 0; i < kNumTestValues; ++i) {
-    interpreter.input(0)->data.f[0] = golden_inputs[i];
+    // Quantize input: int8 = (float / scale) + zero_point
+    int8_t quantized_input = (int8_t)((golden_inputs[i] / input_scale) + input_zero_point);
+    interpreter.input(0)->data.int8[0] = quantized_input;
 <% if (it.soc.toLowerCase() === "max32690") { %>
     
     // Measure only the call to Invoke().
@@ -117,7 +126,10 @@ int RunFloat32Model() {
     }
 
 <% } %>
-    float y_pred = interpreter.output(0)->data.f[0];
+    // Dequantize output: float = (int8 - zero_point) * scale
+    int8_t quantized_output = interpreter.output(0)->data.int8[0];
+    float y_pred = ((float)quantized_output - output_zero_point) * output_scale;
+    
     float y_calc = sin(golden_inputs[i]);
     pass = fabsf(y_calc - y_pred) < epsilon;
     if (!pass)
@@ -141,7 +153,7 @@ int RunFloat32Model() {
 int main() {
   int fails = 0;
   tflite::InitializeTarget();
-  fails += RunFloat32Model();
+  fails += RunInt8Model();
   printf("Done - %s\n", fails ? "Failures" : "Success");
   while(1)
      ; /* idle loop */

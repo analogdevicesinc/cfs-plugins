@@ -1,18 +1,71 @@
 <%~ include("@configureEnvVariables", it) %>
 <%~ include("@normalizeSoc", it) %>
 <%~ include("@coreDump", it) %>
+<%
+// Alif parts and their per-core debug settings. Add new parts here.
+const ENSEMBLE_SVD_DIR = "${command:cfs.tool.path.zephyr}/tools/alif_ensemble-cmsis-dfp/Debug/SVD/";
+
+const alifParts = {
+  AE822FA0E5597LS0: {
+    M55_HE: {
+      jlinkDevice: "AE822FA0E5597_HE",
+      svdFile: "AE822FA0E5597LS0_CM55_HE_View.svd"
+    },
+    M55_HP: {
+      jlinkDevice: "AE822FA0E5597_HP",
+      svdFile: "AE822FA0E5597LS0_CM55_HP_View.svd"
+    }
+  },
+  AE402FA0E5597LE0: {
+    M55_HE: {
+      jlinkDevice: "AE402FA0E5597_HE",
+      svdFile: "AE402FA0E5597LE0_CM55_HE_View.svd"
+    },
+    M55_HP: {
+      jlinkDevice: "AE402FA0E5597_HP",
+      svdFile: "AE402FA0E5597LE0_CM55_HP_View.svd"
+    }
+  },
+  AB1C1F4M51820PH0: {
+    M55_HE: {
+      jlinkDevice: "AB1C1F4M51820PH",
+      // No B1 SVD ships in alif_ensemble-cmsis-dfp
+      svdFile: null
+    }
+  }
+};
+
+const alifPart = alifParts[it.soc.toUpperCase()];
+const isAlif = alifPart !== undefined;
+const alifCore = isAlif ? alifPart[it.coreId] : undefined;
+if (isAlif && !alifCore) {
+  throw new Error("Unsupported core " + it.coreId + " for " + it.soc);
+}
+
+const getSvdFile = function() {
+  if (isAlif) {
+    return alifCore.svdFile ? ENSEMBLE_SVD_DIR + alifCore.svdFile : "";
+  }
+  const msdk = it.msdkInflectionPoint(it.soc);
+  return "${command:cfs.tool.path.zephyr}/modules/hal/adi/MAX/Libraries/CMSIS/Device/Maxim/" + msdk + "/Include/" + msdk.toLowerCase() + ".svd";
+};
+
+const getJlinkDevice = function() {
+  return isAlif ? alifCore.jlinkDevice : it.jlinkInflectionPoint(it.soc);
+};
+%>
 {
   "cfs.configureWorkspace": "Yes",
   "cfs.project.board": "<%= it.platformConfig.ZephyrBoardName %>",
-  "cfs.jlink.device": "<%= it.jlinkInflectionPoint(it.soc) %>",
+  "cfs.jlink.device": "<%= getJlinkDevice() %>",
   "cfs.programFile": "${workspaceFolder}/build/zephyr/zephyr.elf",
   "cfs.debugPath": "${workspaceFolder}/build/zephyr",
-  "cfs.cmsis.svdFile": "${command:cfs.tool.path.zephyr}/modules/hal/adi/MAX/Libraries/CMSIS/Device/Maxim/<%= it.msdkInflectionPoint(it.soc) %>/Include/<%= it.msdkInflectionPoint(it.soc).toLowerCase() %>.svd",
+  "cfs.cmsis.svdFile": "<%= getSvdFile() %>",
   "cfs.cmsis.pack": "None",
 <% if (it.coreId === "RV") { %>
   "cfs.openocd.interface": "interface/ftdi/olimex-arm-usb-ocd-h.cfg",
   "cfs.openocd.target": "target/<%= it.openocdInflectionPoint(it.soc).toLowerCase() %>_riscv.cfg",
-<% } else { %>
+<% } else if (!isAlif) { %>
   "cfs.openocd.interface": "interface/cmsis-dap.cfg",
   "cfs.openocd.target": "target/<%= it.openocdInflectionPoint(it.soc).toLowerCase() %>.cfg",
 <% } %>

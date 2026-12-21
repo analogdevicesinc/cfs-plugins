@@ -369,35 +369,14 @@ function swdIsAssignedProperly() {
   return true;  
 }
 
-// Override for hasSocNodeLabel, which uses a fallback for if the device tree is not available for parsing.
-// The fall back only deals with specific things we are interested in.
-function _hasSocNodeLabel(label) {
-  if (it.boardDts) {
-    // We have the dts file, so check there.
-    return hasSocNodeLabel(label);
-  }
-  // The dts file is not available (perhaps not installed yet), so fall back to manual checks.
-  // The MAX parts with a RISC-V are the ones that might include the partitions we are looking for.
-  if (label === "m4_sram") {
-    // Look for the specific boards that are known to define this label.
-    if (getProject().PlatformConfig?.ZephyrBoardName?.startsWith("max32655evkit") ||
-        getProject().PlatformConfig?.ZephyrBoardName?.startsWith("max32655fthr") ||
-        getProject().PlatformConfig?.ZephyrBoardName?.startsWith("max32690evkit") ||
-        getProject().PlatformConfig?.ZephyrBoardName?.startsWith("max78002evkit")) {
-      // Prior to Zephyr 4.4.0, this partition label was not defined.
-      if (compareZephyrVersion("4.4.0") >= 0) {
-        // We think it is there.
-        return true;
-      }
-    }
-  }
-  if (label === "rv32_sram") {
-    // Look for the specific boards that are known to define this label.
-    if (getProject().PlatformConfig?.ZephyrBoardName?.startsWith("max32655evkit") ||
-        getProject().PlatformConfig?.ZephyrBoardName?.startsWith("max78002evkit")) {
-      // Prior to Zephyr 4.4.0, this partition label was not defined.
-      if (compareZephyrVersion("4.4.0") >= 0) {
-        // We think it is there.
+function hasReservedMemoryNodeLabel(label) {
+  const reserved_memory = it.boardDts?.["reserved-memory"];
+  if (!reserved_memory || typeof reserved_memory !== "object" || Array.isArray(reserved_memory))
+    return false;
+  for (const val of Object.values(reserved_memory)) {
+    if (val && typeof val === "object" && !Array.isArray(val)) {
+      const labels = val.nodeLabels;
+      if (Array.isArray(labels) && labels.includes(label)) {
         return true;
       }
     }
@@ -405,24 +384,38 @@ function _hasSocNodeLabel(label) {
   return false;
 }
 %>
+<%  let pending_blank_line = false; %>
 <%~ include("@copyrightHeader", it) %>
-
 <% if (it.cfsconfig.DFG) { %>
 #include <zephyr/dt-bindings/misc/dfg/adi-dfg.h>
 
 <% } %>
+<% if (it.boardDtsReturnCode === "not-found") { %>
+#error The dts file for the board (<%= getProject().PlatformConfig.ZephyrBoardName %>) could not be found. Please make sure the correct package dependencies are installed, and the board has the correct name. Then regenerate this overlay using "Generate Code" in System Planner.
+
+<% } %>
 <% if (getProjectPartitions().find(p => p.Config?.CHOSEN || getRegionProperty(getCoreRegion(p.StartAddress), 'Type') === "RAM")) { %>
 /* Memory Configuration
-*/
-<%   if (_hasSocNodeLabel("m4_sram") || _hasSocNodeLabel("rv32_sram")) { %>
+ */
 
+<%   const nodesToRemove = getProjectPartitions().filter(p => getRegionProperty(getCoreRegion(p.StartAddress), 'Type') === "RAM" && hasReservedMemoryNodeLabel(p.Name)); %>
+<%   if (nodesToRemove.length > 0) { %>
+/* Remove pre-existing nodes from the base devicetree so we can redefine them below. */
+<%     for (const partition of nodesToRemove) { %>
+/delete-node/ &<%= partition.Name %>;
+<%     } %>
+
+<%   } %>
+<%   if (hasSocNodeLabel("m4_sram") || hasSocNodeLabel("rv32_sram")) { %>
 /* Remove the SRAM nodes (and their labels) from the base devicetree so we can redefine them below. */
 <%   } %>
-<%   if (_hasSocNodeLabel("m4_sram")) { %>
+<%   if (hasSocNodeLabel("m4_sram")) { %>
 /delete-node/ &m4_sram;
+
 <%   } %>
-<%   if (_hasSocNodeLabel("rv32_sram")) { %>
+<%   if (hasSocNodeLabel("rv32_sram")) { %>
 /delete-node/ &rv32_sram;
+
 <%   } %>
 / {
 <%   if (getProjectPartitions().find(p => p.Config?.CHOSEN)) { %>
@@ -443,10 +436,14 @@ function _hasSocNodeLabel(label) {
 <%   if (getProjectPartitions().find(p => getRegionProperty(getCoreRegion(p.StartAddress), 'Type') === "RAM")) { %>
 	reserved-memory {
 		#address-cells = <1>;
- 		#size-cells = <1>;
- 		ranges;
+		#size-cells = <1>;
+		ranges;
 
+<%     pending_blank_line = false; %>
 <%     for (const partition of getProjectPartitions().filter(p => getRegionProperty(getCoreRegion(p.StartAddress), 'Type') === "RAM")) { %>
+<%       if (pending_blank_line) { %>
+
+<%       } %>
 		<%= partition.Name %>: <%= supportsTrustZone() ? "partition" : "memory" %>@<%= getStartAddress(partition) %> {
 <%       if (partition.Config?.CHOSEN) { %>
 			/* This partition is chosen for <%= partition.Config.CHOSEN %>. */
@@ -461,6 +458,7 @@ function _hasSocNodeLabel(label) {
 <%       } %>
 			reg = <0x<%= getStartAddress(partition) %> <%= convertToUnitsMacro(partition.Size, "SIZE", 1024) %>>;
 		};
+<%     pending_blank_line = true; %>
 <%     } %>
 	};
 <%   } %>
@@ -478,13 +476,14 @@ function _hasSocNodeLabel(label) {
 <%   } %>
 	};
 };
-<% } %>
 
+<% } %>
 <% for (const region of it.datamodel.Cores.find(c => c.Id === it.coreId)?.Memory ?? []) { %>
 <%   if (getRegionProperty(region, 'Type') === "Flash" && getProjectPartitionsStartingInRegion(region).length > 0) { %>
 &<%= region.Name %> {
 	/* First remove partitions from base devicetree to avoid conflicts. */
 	/delete-node/ partitions;
+
 	partitions {
 <%     if (hasFlashPartitionRanges()) { %>
 		ranges;
@@ -494,7 +493,11 @@ function _hasSocNodeLabel(label) {
 		#address-cells = <1>;
 		#size-cells = <1>;
 
+<%     pending_blank_line = false; %>
 <%     for (const partition of getProjectPartitionsStartingInRegion(region)) { %>
+<%       if (pending_blank_line) { %>
+
+<%       } %>
 		<%= partition.Name %>: partition@<%= getOffsetFromBase(partition.StartAddress) %> {
 <%       if (partition.Config?.CHOSEN) { %>
 			/* This partition is chosen for <%= partition.Config.CHOSEN %>. */
@@ -509,15 +512,15 @@ function _hasSocNodeLabel(label) {
 <%       } %>
 			reg = <0x<%= getOffsetFromBase(partition.StartAddress) %> <%= convertToUnitsMacro(partition.Size, "SIZE", 1024) %>>;
 		};
+<%     pending_blank_line = true; %>
 <%     } %>
 	};
 };
 
 <%   } %>
 <% } %>
-
 /* GPIO Configuration
-*/
+ */
 
 <% if (sortedPins.find(p => getAssignedPinSignal(p)?.Config?.MODE)) { %>
 / {
@@ -525,14 +528,20 @@ function _hasSocNodeLabel(label) {
 	buttons {
 		compatible = "gpio-keys";
 
+<%     pending_blank_line = false; %>
 <%     for (const pin of sortedPins) { %>
 <%       const config = getAssignedPinSignal(pin)?.Config; %>
 <%       if (config?.MODE === "IN") { %>
+<%       if (pending_blank_line) { %>
+
+<%       } %>
 		<%= config.PHANDLE %>: <%= config.DT_NAME %> {
 <%         if (getAssignedPinSignal(pin)?.Description) { %>
 			/* This pin is used for <%= getAssignedPinSignal(pin)?.Description %>. */
 <%         } %>
-			gpios = <&<%=getPin(pin).GPIOName.toLowerCase() %> <%= getPin(pin).GPIOPin %> (GPIO_ACTIVE_<%= config.POLARITY %> | MAX32_GPIO_VSEL_<%= getVssel(pin, config) %>
+			gpios = <&<%=getPin(pin).GPIOName.toLowerCase() %> <%= getPin(pin).GPIOPin %>
+
+				 (GPIO_ACTIVE_<%= config.POLARITY %> | MAX32_GPIO_VSEL_<%= getVssel(pin, config) %>
 <%         if (config.PS && config.PS !== "DIS") { %>
  | <%= pullResistorValue(config.PS, it.datamodel.Name) %>
 <%         } %>
@@ -542,6 +551,7 @@ function _hasSocNodeLabel(label) {
 )>;
 			zephyr,code = <<%= config.INPUT_CODE %>>;
 		};
+<%     pending_blank_line = true; %>
 <%       } %>
 <%     } %>
 	};
@@ -551,15 +561,23 @@ function _hasSocNodeLabel(label) {
 	leds {
 		compatible = "gpio-leds";
 
+<%     pending_blank_line = false; %>
 <%     for (const pin of sortedPins) { %>
 <%       const config = getAssignedPinSignal(pin)?.Config; %>
 <%       if (config?.MODE === "OUT") { %>
+<%       if (pending_blank_line) { %>
+
+<%       } %>
 		<%= config.PHANDLE %>: <%= config.DT_NAME %> {
 <%         if (getAssignedPinSignal(pin)?.Description) { %>
 			/* This pin is used for <%= getAssignedPinSignal(pin)?.Description %>. */
 <%         } %>
-			gpios = <&<%=getPin(pin).GPIOName.toLowerCase() %> <%= getPin(pin).GPIOPin %> (GPIO_ACTIVE_<%= config.POLARITY %> | MAX32_GPIO_VSEL_<%= getVssel(pin, config) %> | MAX32_GPIO_DRV_STRENGTH_<%= config.DS?.replace("SPEC", "") ?? "0" %>)>;
+			gpios = <&<%=getPin(pin).GPIOName.toLowerCase() %> <%= getPin(pin).GPIOPin %>
+
+				 (GPIO_ACTIVE_<%= config.POLARITY %> | MAX32_GPIO_VSEL_<%= getVssel(pin, config) %> |
+				  MAX32_GPIO_DRV_STRENGTH_<%= config.DS?.replace("SPEC", "") ?? "0" %>)>;
 		};
+<%     pending_blank_line = true; %>
 <%       } %>
 <%     } %>
 	};
@@ -578,7 +596,7 @@ function _hasSocNodeLabel(label) {
 <% } %>
 
 /* Peripheral Configuration
-*/
+ */
 
 <% const chosen_peripherals = getProjectPeripherals().filter(p => p.Config?.CHOSEN && peripheralData.find(pd => pd.datamodel === p.Name)); %>
 <% if (chosen_peripherals.length > 0) { %>
@@ -695,8 +713,8 @@ function _hasSocNodeLabel(label) {
 	 */
 	status = "<%= peri_is_enabled ? "okay" : "disabled" %>";
 };
-<%     } %>
 
+<%     } %>
 <%   } %>
 <% } %>
 <% if (!swdIsAssignedProperly()) { %>
@@ -705,15 +723,15 @@ function _hasSocNodeLabel(label) {
 <% } %>
 <% if (!getProject().CoreId.startsWith("RV")) { %>
 /* Clock Configuration and Initialization
-*/
+ */
 
 <%~ include("./" + it.zephyrInflectionPoint(it.cfsconfig.Soc).toLowerCase() + "/clocks.overlay.eta", it) %>
-<% for (const clock of getClocksUsed()) { %>
+<%   for (const clock of getClocksUsed()) { %>
 &clk_<%= clock %> {
 	status = "okay";
 };
 
-<% } %>
+<%   } %>
 <% } %>
 <% // Dataflow Gaskets Section %>
 <% const projectStreams = it.cfsconfig.DFG?.Streams?.filter(s => isPrimaryProject() || isCurrentSubsystem(s.Source.Gasket) || s.Destinations.find(d => isCurrentSubsystem(d.Gasket))) ?? []; %>
@@ -721,7 +739,7 @@ function _hasSocNodeLabel(label) {
 <% const numStreams = streams?.length ?? 0 %>
 <% if (numStreams > 0) { %>
 /* Dataflow Gaskets
-*/
+ */
 
 /* Gaskets Configuration */
 <%   for (const gasket of it.datamodel.Gaskets) { %>
@@ -861,7 +879,7 @@ function _hasSocNodeLabel(label) {
 <% } %>
 <% if (unsupported_in_dts?.find(p => showWarning(p)) || getUnmappedPins().length > 0 || unconfigurableSignals() || unsupportedByDataModelSignals()) { %>
 /* Warnings
-*/
+ */
 <%   for (const peri of unsupported_in_dts) { %>
 <%     if (showWarning(peri)) { %>
 #warning <%= peri.diag %> 
@@ -880,4 +898,6 @@ function _hasSocNodeLabel(label) {
 <%   if (unsupportedByDataModelSignals()) { %>
 #warning The following pins are not supported in CFS: <%= unsupportedByDataModelSignals() %>.   
 <%   } %>
+
 <% } %>
+/* End of File */

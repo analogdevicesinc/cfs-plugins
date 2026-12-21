@@ -146,8 +146,10 @@ export function sanitizeWorkspaceSegment(value: string): string {
  * @param version The `dataModelVersion` from a `supportedSocs` entry
  * @returns The same version with a leading `^` or `~` removed
  */
-export function stripVersionRange(version: string): string {
-  return version.replace(/^[\^~]/, "");
+export function stripVersionRange(
+  version: string | undefined,
+): string | undefined {
+  return version?.replace(/^[\^~]/, "");
 }
 
 /**
@@ -178,6 +180,9 @@ export function zephyrCoreDir(soc: string): string {
   if (lower === "max32666") {
     return "m4-0";
   }
+  if (lower === "ae822fa0e5597ls0") {
+    return "APSS";
+  }
   return "m4";
 }
 
@@ -191,6 +196,34 @@ export function zephyrBoardCodeGenFiles(project: {
 }): string[] {
   const stem = project.PlatformConfig.ZephyrBoardName.split("/").join("_");
   return [`boards/${stem}.conf`, `boards/${stem}.overlay`];
+}
+
+/** SoCs that have an ordering option with the secure bootloader. */
+const SBT_SOCS = ["max32650", "max32662", "max32666", "max32672", "max32690"];
+
+/**
+ * The files an MSDK project's code generation should make. memory_sla.ld is only
+ * generated where a secure-bootloader part exists for the SoC, and never for the
+ * RISC-V core, so it is worked out here rather than hard-coded per plugin.
+ */
+export function msdkCodeGenFiles(
+  soc: string,
+  coreId: string,
+  extra: string[] = [],
+): string[] {
+  const files = [
+    "soc_init.c",
+    "soc_init.h",
+    "config.mk",
+    "memory.ld",
+    ...extra,
+  ];
+
+  if (SBT_SOCS.includes(soc.toLowerCase()) && coreId !== "RV") {
+    files.push("memory_sla.ld");
+  }
+
+  return files;
 }
 
 /**
@@ -297,8 +330,8 @@ export function buildTflmAiModels(
   core: string,
   overrides: { name?: string; modelPath?: string } = {},
 ): Record<string, unknown>[] {
-  const name = overrides.name ?? "hello_world_model_f32";
-  const modelPath = overrides.modelPath ?? "hello_world_f32.tflite";
+  const name = overrides.name ?? "hello_world_model_i8";
+  const modelPath = overrides.modelPath ?? "hello_world_i8.tflite";
 
   return [
     {
@@ -394,11 +427,13 @@ export async function validateGeneratedFileContent(
     0,
   );
 
-  // `.code-workspace` is a two-part suffix that path.extname cannot see.
+  // `.code-workspace` is a two-part suffix that path.extname cannot see, and
+  // path.extname sees none in a dotfile like `.cfsdependencies`, so a dotfile
+  // counts as its own extension.
   const base = path.basename(filePath).toLowerCase();
   const extension = base.endsWith(".code-workspace")
     ? ".code-workspace"
-    : path.extname(base);
+    : path.extname(base) || base;
 
   if (JSON_FORMATTED_EXTENSIONS.has(extension)) {
     const isValidJson = await validateJsonFile(filePath);
@@ -411,6 +446,31 @@ export async function validateGeneratedFileContent(
     expect(() => {
       JSON.parse(jsoncToJson(contents));
     }, `Generated file is not valid JSONC: ${filePath}`).to.not.throw();
+  }
+
+  if (base === "launch.json") {
+    await validateZephyrGdbPaths(filePath);
+  }
+}
+
+/**
+ * Checks that launch configurations using a Zephyr toolchain's GDB select the
+ * Python-enabled variant on every OS, as the GDB toolbox commands need it.
+ * @param filePath Path to a generated launch.json
+ */
+async function validateZephyrGdbPaths(filePath: string): Promise<void> {
+  const { configurations = [] } = JSON.parse(
+    await fs.readFile(filePath, "utf-8"),
+  ) as { configurations?: Record<string, unknown>[] };
+  for (const config of configurations) {
+    for (const scope of [config, config.linux, config.windows, config.osx]) {
+      const gdbPath = (scope as { gdbPath?: unknown } | undefined)?.gdbPath;
+      if (typeof gdbPath === "string" && gdbPath.includes(".zephyr.")) {
+        expect(gdbPath, `${String(config.name)} in ${filePath}`).to.match(
+          /-py$/,
+        );
+      }
+    }
   }
 }
 

@@ -1,0 +1,140 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "List Linux images for flash",
+      "type": "shell",
+      "args": [
+        "-B",
+        "${workspaceFolder}/scripts/list_linux_images.py",
+        "--images-dir",
+        "${cfs:tool.path.alif.linux_images}",
+        "--images-md",
+        "${workspaceFolder}/IMAGES.md"
+      ],
+      "windows": {
+        "command": "${config:cfs.sdk.path}/Tools/python/python.exe",
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "osx": {
+        "command": "${config:cfs.sdk.path}/Tools/python/bin/python",
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "linux": {
+        "command": "${config:cfs.sdk.path}/Tools/python/bin/python",
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Flash Linux image",
+      "type": "shell",
+      "args": [
+        "-B",
+        "${workspaceFolder}/scripts/flash_linux_image.py",
+        "--image",
+        "${config:cfs.alif.linuxImage}",
+        "--images-dir",
+        "${cfs:tool.path.alif.linux_images}",
+        "--flash-tool",
+        "${cfs:tool.path.alif.setools}",
+        "--jlink-path",
+        "${command:cfs.jlink.setJlinkPath}",
+        "--soc",
+        "${config:cfs.project.target}"
+      ],
+      "windows": {
+        "command": "${config:cfs.sdk.path}/Tools/python/python.exe",
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "ALIF_LINUX_IMAGES_DIR": "${cfs:tool.path.alif.linux_images}",
+            "ALIF_SE_TOOLS_DIR": "${cfs:tool.path.alif.setools}"
+          }
+        }
+      },
+      "osx": {
+        "command": "${config:cfs.sdk.path}/Tools/python/bin/python",
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "ALIF_LINUX_IMAGES_DIR": "${cfs:tool.path.alif.linux_images}",
+            "ALIF_SE_TOOLS_DIR": "${cfs:tool.path.alif.setools}"
+          }
+        }
+      },
+      "linux": {
+        "command": "${config:cfs.sdk.path}/Tools/python/bin/python",
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "ALIF_LINUX_IMAGES_DIR": "${cfs:tool.path.alif.linux_images}",
+            "ALIF_SE_TOOLS_DIR": "${cfs:tool.path.alif.setools}"
+          }
+        }
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Erase Linux image",
+      "type": "shell",
+      "args": [
+        "-B",
+        "${workspaceFolder}/scripts/flash_linux_image.py",
+        "--erase",
+        "--image",
+        "${config:cfs.alif.linuxImage}",
+        "--images-dir",
+        "${cfs:tool.path.alif.linux_images}",
+        "--flash-tool",
+        "${cfs:tool.path.alif.setools}",
+        "--jlink-path",
+        "${command:cfs.jlink.setJlinkPath}",
+        "--soc",
+        "${config:cfs.project.target}"
+      ],
+      "windows": {
+        "command": "${config:cfs.sdk.path}/Tools/python/python.exe",
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "ALIF_SE_TOOLS_DIR": "${cfs:tool.path.alif.setools}"
+          }
+        }
+      },
+      "osx": {
+        "command": "${config:cfs.sdk.path}/Tools/python/bin/python",
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "ALIF_SE_TOOLS_DIR": "${cfs:tool.path.alif.setools}"
+          }
+        }
+      },
+      "linux": {
+        "command": "${config:cfs.sdk.path}/Tools/python/bin/python",
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "ALIF_SE_TOOLS_DIR": "${cfs:tool.path.alif.setools}"
+          }
+        }
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      },
+      "problemMatcher": []
+    }
+  ]
+}

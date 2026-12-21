@@ -29,6 +29,8 @@
         "set logging file debug-arm.log",
         "set logging on",
         "set remotetimeout 60",
+        "monitor arm semihosting enable",
+        "monitor arm semihosting_fileio enable",
         "load",
         "break main"
       ],

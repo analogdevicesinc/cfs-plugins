@@ -1,0 +1,36 @@
+# This file was generated using Analog Devices CodeFusion Studio.
+# https://github.com/analogdevicesinc/codefusion-studio
+#
+# Generated at: <%= new Date().toISOString() %> 
+#
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) <%= new Date().getFullYear() %> Analog Devices, Inc.
+
+<%~ include("@normalizeSoc", it) %>
+<% if (it.relativeFilePath.includes("cm55_he")) { %>
+# Name the CM55_HE build outputs zephyr_he.* so CM55_HP's multi-core flash
+# task can pass them with --he-bin without clashing with its own zephyr.bin
+CONFIG_KERNEL_BIN_NAME="zephyr_he"
+<% } %>
+
+# Enable the MHUv2 driver used for inter-core messaging
+CONFIG_IPM=y
+CONFIG_ARM_MHUV2=y
+
+# Build for debug (no optimizations) by default
+CONFIG_DEBUG=y
+CONFIG_NO_OPTIMIZATIONS=y
+
+# Enable thread awareness when debugging
+CONFIG_THREAD_NAME=y
+CONFIG_DEBUG_THREAD_INFO=y
+CONFIG_THREAD_ANALYZER=y
+
+CONFIG_BOOT_BANNER=n
+
+# Send the console (printk) over SEGGER RTT instead of a UART
+CONFIG_USE_SEGGER_RTT=y
+CONFIG_RTT_CONSOLE=y
+CONFIG_UART_CONSOLE=n
+# Hold the whole run, so the log can still be read after attaching post-flash
+CONFIG_SEGGER_RTT_BUFFER_SIZE_UP=4096

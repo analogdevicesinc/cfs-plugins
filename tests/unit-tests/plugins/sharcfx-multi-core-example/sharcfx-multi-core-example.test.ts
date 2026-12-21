@@ -14,6 +14,7 @@
  */
 
 import { execFileSync } from "node:child_process";
+import assert from "node:assert/strict";
 import { promises as fs } from "node:fs";
 import { compileFunction } from "node:vm";
 import { expect } from "chai";
@@ -1165,5 +1166,54 @@ describe("SHARC-FX Multi-Core Hello World Tests - workspace content", () => {
         expect(hasXtensaPath).to.be.true;
       }
     });
+  });
+
+  it("Should enable semihosting in the generated M33 launch.json", async () => {
+    cfsWorkspace = {
+      location: "tests/unit-tests/plugins/sharcfx-multi-core-example/data",
+      workspacePluginId: pluginInfo.pluginId,
+      workspacePluginVersion: pluginInfo.pluginVersion,
+      workspaceName: "m33-semihosting-test",
+      copyrightDate: new Date().getFullYear().toString(),
+      dataModelVersion: "1.0.0",
+      package: "bga_ed",
+      timestamp: new Date().toISOString(),
+      board: "ADSPSC835W-EV-SOM",
+      soc: "ADSP-SC835",
+      projects: [
+        { name: "sfx", path: "./sfx" },
+        { name: "m33", path: "./m33" },
+      ],
+    };
+
+    await genericPlugin.generateWorkspace(cfsWorkspace);
+
+    const launchJsonPath = joinPath(
+      cfsWorkspace.location,
+      cfsWorkspace.workspaceName,
+      "m33",
+      ".vscode/launch.json",
+    );
+    const launchJson = JSON.parse(
+      await fs.readFile(launchJsonPath, "utf-8"),
+    ) as {
+      configurations: {
+        name: string;
+        postAttachCommands: string[];
+      }[];
+    };
+    const armConfig = launchJson.configurations.find(
+      (config: { name: string }) =>
+        config.name === "Debug with GDB and OpenOCD (ARM Embedded)",
+    );
+
+    assert.ok(armConfig, "M33 OpenOCD launch configuration should exist");
+    assert.ok(
+      [
+        "monitor arm semihosting enable",
+        "monitor arm semihosting_fileio enable",
+      ].every((command) => armConfig.postAttachCommands.includes(command)),
+      "M33 OpenOCD launch should enable semihosting and file I/O",
+    );
   });
 });

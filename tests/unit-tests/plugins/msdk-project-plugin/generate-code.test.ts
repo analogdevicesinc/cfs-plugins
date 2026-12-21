@@ -167,9 +167,10 @@ describe("MSDK project plugin - generateCode", () => {
       codeGenBasePath,
     );
 
-    const projectName =
+    const projectName = String(
       cfsConfig.Projects.find((project) => project.ProjectId === "CM4")
-        ?.PlatformConfig.ProjectName ?? "";
+        ?.PlatformConfig.ProjectName ?? "",
+    );
 
     const expectedFiles = [
       "soc_init.c",
@@ -291,6 +292,87 @@ describe("MSDK project plugin - generateCode", () => {
       /^\s*SRAM\s+\(rw\)\s*:\s*ORIGIN = 0x20100000,\s*LENGTH = 0x00020000/m,
       "RV SRAM region should contain the configured origin and length",
     );
+
+    expect(
+      await fileExists(joinPath(codeGenBasePath, projectName, "memory_sla.ld")),
+      "memory_sla.ld should not exist for the RV core, which the secure bootloader never starts",
+    ).to.be.false;
+  });
+
+  it("shifts FLASH past the SLA header in memory_sla.ld", async () => {
+    const socData = JSON.parse(
+      await fs.readFile(path.resolve(SOC_DATA_MODEL_TQFN), "utf-8"),
+    ) as CfsSocDataModel;
+
+    const cfsConfig = buildMockCfsConfig();
+    cfsConfig.Projects[0].Partitions = [
+      {
+        Name: "FLASH",
+        StartAddress: "0x10000000",
+        Size: 0x300000,
+        IsOwner: true,
+        Access: "R/W",
+        Config: { NAME_OVERRIDE: "FLASH" },
+      },
+      {
+        Name: "SRAM",
+        StartAddress: "0x20000000",
+        Size: 0x100000,
+        IsOwner: true,
+        Access: "R/W",
+        Config: { NAME_OVERRIDE: "SRAM" },
+      },
+    ];
+
+    await projectPlugin.generateCode(
+      {
+        cfsconfig: cfsConfig,
+        datamodel: socData,
+        projectId: "CM4",
+        coreId: "CM4",
+      },
+      codeGenBasePath,
+    );
+
+    const slaContent = await fs.readFile(
+      joinPath(codeGenBasePath, "m4", "memory_sla.ld"),
+      "utf-8",
+    );
+
+    expect(slaContent).to.match(
+      /^\s*HEADER\s+\(rw\)\s*:\s*ORIGIN = 0x10000000,\s*LENGTH = 0x00000200/m,
+      "memory_sla.ld should reserve 0x200 at the start of flash for the SLA header",
+    );
+    expect(slaContent).to.match(
+      /^\s*FLASH\s+\(rw\)\s*:\s*ORIGIN = 0x10000200,\s*LENGTH = 0x002ffe00/m,
+      "memory_sla.ld should move FLASH past the SLA header and shrink it to match",
+    );
+    expect(slaContent).to.match(
+      /^\s*SRAM\s+\(rw\)\s*:\s*ORIGIN = 0x20000000,\s*LENGTH = 0x00100000/m,
+      "memory_sla.ld should leave non-flash regions alone",
+    );
+    expect(slaContent).to.include(
+      'ASSERT(ORIGIN(HEADER) == 0x10000000, "SLA HEADER must start at flash base (0x10000000)");',
+      "memory_sla.ld should reject a HEADER that is not at the flash base",
+    );
+    expect(slaContent).to.include(
+      "INCLUDE max32690_sla.sects.ld",
+      "memory_sla.ld should pull in the SoC's SLA section layout",
+    );
+
+    const memoryLdContent = await fs.readFile(
+      joinPath(codeGenBasePath, "m4", "memory.ld"),
+      "utf-8",
+    );
+
+    expect(memoryLdContent).to.match(
+      /^\s*FLASH\s+\(rw\)\s*:\s*ORIGIN = 0x10000000,\s*LENGTH = 0x00300000/m,
+      "memory.ld should keep the unshifted layout for non-secure builds",
+    );
+    expect(memoryLdContent).to.not.include(
+      "HEADER",
+      "memory.ld should not reserve the SLA header",
+    );
   });
 
   describe("emits config-gated code-generation outputs", () => {
@@ -357,6 +439,80 @@ describe("MSDK project plugin - generateCode", () => {
         "the tflm backend should pull in the ADI TFLM sources",
       );
     });
+  });
+
+  describe("sizes I2S buffers to match the configured Word Length", () => {
+    const BUFFER_LENGTH = "1024";
+    const cases = [
+      { bitsWord: "8", type: "uint8_t" },
+      { bitsWord: "9", type: "uint16_t" },
+      { bitsWord: "16", type: "uint16_t" },
+      { bitsWord: "17", type: "uint32_t" },
+      { bitsWord: "32", type: "uint32_t" },
+    ];
+
+    async function generateWithI2S(bitsWord: string): Promise<{
+      source: string;
+      header: string;
+    }> {
+      const config = buildMockCfsConfig();
+      config.Projects[0].Peripherals = [
+        {
+          Name: "I2S0",
+          Signals: [],
+          Config: {
+            BITS_WORD: bitsWord,
+            LENGTH: BUFFER_LENGTH,
+            TX_RX_MODE: "TX_RX",
+          },
+        },
+      ];
+      const socData = JSON.parse(
+        await fs.readFile(path.resolve(SOC_DATA_MODEL_TQFN), "utf-8"),
+      ) as CfsSocDataModel;
+
+      await projectPlugin.generateCode(
+        {
+          cfsconfig: config,
+          datamodel: socData,
+          projectId: "CM4",
+          coreId: "CM4",
+        },
+        codeGenBasePath,
+      );
+
+      return {
+        source: await fs.readFile(
+          joinPath(codeGenBasePath, "m4", "soc_init.c"),
+          "utf-8",
+        ),
+        header: await fs.readFile(
+          joinPath(codeGenBasePath, "m4", "soc_init.h"),
+          "utf-8",
+        ),
+      };
+    }
+
+    for (const { bitsWord, type } of cases) {
+      it(`declares ${type} buffers when BITS_WORD = ${bitsWord}`, async () => {
+        const { source, header } = await generateWithI2S(bitsWord);
+
+        for (const name of [
+          "i2s0_tx_buffer",
+          "i2s0_raw_data_buffer",
+          "i2s0_rx_buffer",
+        ]) {
+          expect(source).to.include(
+            `\n${type} ${name}[${BUFFER_LENGTH}];`,
+            `soc_init.c should define ${name} as ${type}`,
+          );
+          expect(header).to.include(
+            `extern ${type} ${name}[${BUFFER_LENGTH}];`,
+            `soc_init.h should declare ${name} as ${type}`,
+          );
+        }
+      });
+    }
   });
 
   describe("generates secure build outputs (MAX32657 CM33)", () => {
@@ -664,10 +820,10 @@ describe("MSDK project plugin - generateCode", () => {
       }
     });
 
-    it("omits config.mk and memory.ld for CM4-1", async () => {
+    it("omits config.mk, memory.ld and memory_sla.ld for CM4-1", async () => {
       const filesGenerated = await generateCm41();
 
-      for (const file of ["config.mk", "memory.ld"]) {
+      for (const file of ["config.mk", "memory.ld", "memory_sla.ld"]) {
         expect(
           filesGenerated.some((f) => path.basename(f) === file),
           `${file} should not be reported for MAX32666 CM4-1`,
@@ -745,10 +901,10 @@ describe("MSDK project plugin - generateCode", () => {
       return projectPlugin.generateCode(context, codeGenBasePath);
     }
 
-    it("emits config.mk and memory.ld for non-secure CM4-0", async () => {
+    it("emits config.mk, memory.ld and memory_sla.ld for non-secure CM4-0", async () => {
       const filesGenerated = await generateCm40();
 
-      for (const file of ["config.mk", "memory.ld"]) {
+      for (const file of ["config.mk", "memory.ld", "memory_sla.ld"]) {
         expect(
           filesGenerated.some((f) => path.basename(f) === file),
           `${file} should be reported for MAX32666 CM4-0`,

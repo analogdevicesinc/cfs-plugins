@@ -28,9 +28,7 @@ import os from "os";
 
 export class PropertyProvider
   extends BasePropertyProvider
-  implements
-    CfsPropertyProviderService,
-    CfsSocControlsOverrideService
+  implements CfsPropertyProviderService, CfsSocControlsOverrideService
 {
   getProperties(
     scope: CfsFeatureScope,
@@ -56,7 +54,8 @@ export class PropertyProvider
       }
     }
 
-    const { boardId, soc, secure, coreId } = (context ?? {}) as Partial<{
+    const { boardId, soc, secure, coreId } = (context ??
+      {}) as Partial<{
       boardId: string;
       soc: string;
       secure: boolean;
@@ -79,14 +78,28 @@ export class PropertyProvider
       }
 
       const zephyrVersionProp = properties.find(
-        (property) => property.id === "ZephyrVersion",
+        (property) => property.id === "ZephyrVersion"
       );
       if (
         zephyrVersionProp &&
-        (soc.toLowerCase() === "max32657" || soc.toLowerCase() === "max32658")
+        (soc.toLowerCase() === "max32657" ||
+          soc.toLowerCase() === "max32658")
       ) {
         zephyrVersionProp.default = "4.4.0";
-        zephyrVersionProp.enum?.push({ label: "4.4.0", value: "4.4.0" });
+        zephyrVersionProp.enum?.push({
+          label: "4.4.0",
+          value: "4.4.0"
+        });
+      }
+      if (
+        zephyrVersionProp &&
+        (soc.toLowerCase().startsWith("ae8") ||
+          soc.toLowerCase().startsWith("ae4") ||
+          soc.toLowerCase().startsWith("ab1"))
+      ) {
+        // The Alif SoCs are only supported by the zephyr_alif fork.
+        zephyrVersionProp.default = "4.1.0";
+        zephyrVersionProp.enum = [{ label: "4.1.0", value: "4.1.0" }];
       }
     }
     return properties;
@@ -115,6 +128,34 @@ function getCoreSuffix(coreId?: string): string {
 }
 
 /**
+ * Get the core suffix for the Alif Zephyr board name based on the core ID.
+ * @param coreId - The core identifier (e.g., "M55_HE", "M55_HP").
+ * @returns The core suffix (e.g., "/rtss_he"), or an empty string if the
+ *   core has no dedicated Zephyr board target.
+ */
+function getAlifCoreSuffix(coreId?: string): string {
+  switch (coreId) {
+    case "M55_HE":
+      return "/rtss_he";
+    case "M55_HP":
+      return "/rtss_hp";
+    default:
+      return "";
+  }
+}
+
+/**
+ * Get the Zephyr SoC name for an Alif part number. Alif part numbers end in a
+ * two-letter package code and a revision digit, which Zephyr replaces with
+ * "xx" (e.g., "AE822FA0E5597LS0" -> "ae822fa0e5597xx0").
+ * @param soc - The Alif part number.
+ * @returns The Zephyr SoC name.
+ */
+function getAlifZephyrSoc(soc: string): string {
+  return soc.toLowerCase().replace(/[a-z]{2}(\d)$/, "xx$1");
+}
+
+/**
  * Get the board name for Zephyr based on the provided board and SoC.
  * @param board
  * @param soc
@@ -135,9 +176,11 @@ export const getZephyrBoardName = (
       return `apard32690/max32690${coreSuffix}`;
     case "evkit_v1":
       if (soc.toLowerCase() === "max32675c") {
-        return "max32675evkit/max32675";
+        return "max32675evkit";
       }
-
+      if (["max32650", "max32662", "max32670", "max32672"].includes(soc.toLowerCase())) {
+        return `${soc.toLowerCase()}evkit`;
+      }
       return `${soc.toLowerCase()}evkit/${soc.toLowerCase()}${
         soc.toLowerCase() === "max32666"
           ? "/cpu0"
@@ -154,11 +197,18 @@ export const getZephyrBoardName = (
       return `${soc.toLowerCase()}evsys`;
     case "fthr":
     case "fthr_reva":
+      if (["max32650", "max32672"].includes(soc.toLowerCase())) {
+        return `${soc.toLowerCase()}fthr`;
+      }
       return `${soc.toLowerCase()}fthr/${soc.toLowerCase()}${soc.toLowerCase() === "max32666" ? "/cpu0" : ["max32657", "max32672", "max32650"].includes(soc.toLowerCase()) ? "" : coreSuffix}`;
     case "fthr_apps_p1":
       return `${soc.toLowerCase()}fthr_apps/${soc.toLowerCase()}${soc.toLowerCase() === "max32657" ? "" : coreSuffix}`;
     case "ad-swiot1l-sl":
       return "ad_swiot1l_sl";
+    case "devkit-e8":
+      return `alif_e8_dk/${getAlifZephyrSoc(soc)}${getAlifCoreSuffix(coreId)}`;
+    case "devkit-b1":
+      return "alif_b1_dk/ab1c1f4m51820ph0/rtss_he";
     default:
       return "";
   }

@@ -1,0 +1,11 @@
+/*
+ * Copyright (c) 2026 Analog Devices, Inc.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * The Ethos-U55 NPU is disabled on the B1 devicetree by default.
+ */
+&ethosu0 {
+	status = "okay";
+};

@@ -1,0 +1,60 @@
+{
+  "pluginName": "A32 Linux Hello World application",
+  "pluginId": "com.analog.workspace.alif.linux.a32.helloworld",
+  "pluginDescription": "Linux application for the Cortex-A32 core on the ALIF Ensemble E8. Builds inside the ALIF A32 toolchain container.",
+  "pluginVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
+  "pluginApiVersion": 1,
+  "author": "Analog Devices, Inc.",
+  "firmwarePlatform": "Linux",
+  "supportedSocs": [
+    {
+      "name": "AE822FA0E5597LS0",
+      "board": "DevKit-E8",
+      "package": "FBGA",
+      "cores": [
+        "A32"
+      ]
+    }
+  ],
+  "features": {
+    "workspace": {
+      "templates": [
+        {
+          "src": "templates/workspace-name.code-workspace.eta",
+          "dst": "${context.workspaceName}.code-workspace"
+        },
+        {
+          "src": "templates/settings.json.eta",
+          "dst": "linux/.vscode/settings.json"
+        },
+        {
+          "src": "templates/main.c.eta",
+          "dst": "linux/src/main.c"
+        },
+        {
+          "src": "templates/Makefile.eta",
+          "dst": "linux/Makefile"
+        }
+      ],
+      "files": [
+        {
+          "src": "files/.cfsdependencies",
+          "dst": ".cfs"
+        },
+        {
+          "src": "files/README.md",
+          "dst": "linux/README.md"
+        },
+        {
+          "src": "files/cfs.tasks.json",
+          "dst": "linux/.vscode/cfs.tasks.json"
+        },
+        {
+          "src": "files/c_cpp_properties.json",
+          "dst": "linux/.vscode/c_cpp_properties.json"
+        }
+      ]
+    }
+  }
+}

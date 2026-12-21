@@ -73,7 +73,24 @@ interface GenerateProjectCase {
   expectedToolchain: string;
   expectedPresent: string[];
   expectedAbsent: string[];
+  /** Lines project.mk must contain, or null when no project.mk is emitted. */
+  expectedProjectMk: string[] | null;
+  expectedProjectMkAbsent?: string[];
 }
+
+/**
+ * The SBT branch of project.mk. Kept out of the cases so the secure and
+ * non-secure expectations stay in one place.
+ */
+const SBT_PROJECT_MK_LINES = [
+  "SBT ?= 0",
+  ".DEFAULT_GOAL :=",
+  "ifeq ($(SBT)$(or $(MAKECMDGOALS),sla),1sla)",
+  "LINKERFILE = memory_sla.ld",
+  "else",
+  "LINKERFILE = memory.ld",
+  "endif",
+];
 
 const GENERATE_PROJECT_CASES: GenerateProjectCase[] = [
   {
@@ -95,6 +112,7 @@ const GENERATE_PROJECT_CASES: GenerateProjectCase[] = [
       ".vscode/flash.gdb",
     ],
     expectedAbsent: ["src/main_core1.c"],
+    expectedProjectMk: SBT_PROJECT_MK_LINES,
   },
   {
     label: "m33 core (max32657 mapping)",
@@ -115,6 +133,8 @@ const GENERATE_PROJECT_CASES: GenerateProjectCase[] = [
       ".vscode/flash.gdb",
     ],
     expectedAbsent: ["src/main_core1.c"],
+    expectedProjectMk: ["SBT = 0", "LINKERFILE = memory.ld"],
+    expectedProjectMkAbsent: ["SBT ?=", "memory_sla.ld", ".DEFAULT_GOAL"],
   },
   {
     label: "CM4-1 second core on MAX32666 (no .jdebug)",
@@ -135,6 +155,7 @@ const GENERATE_PROJECT_CASES: GenerateProjectCase[] = [
       ".vscode/cfs.tasks.json",
       ".vscode/flash.gdb",
     ],
+    expectedProjectMk: null,
   },
   {
     label: "RV core (no .jdebug)",
@@ -154,6 +175,8 @@ const GENERATE_PROJECT_CASES: GenerateProjectCase[] = [
       ".vscode/flash.gdb",
     ],
     expectedAbsent: ["src/main_core1.c", ".vscode/launch.json"],
+    expectedProjectMk: ["SBT = 0", "LINKERFILE = memory.ld"],
+    expectedProjectMkAbsent: ["SBT ?=", "memory_sla.ld", ".DEFAULT_GOAL"],
   },
 ];
 
@@ -280,6 +303,27 @@ describe("MSDK project plugin - generateProject", () => {
             await fileExists(joinPath(projectPath, file)),
             `${file} should NOT exist for ${testCase.label}`,
           ).to.be.false;
+        }
+
+        if (testCase.expectedProjectMk) {
+          const projectMk = await fs.readFile(
+            joinPath(projectPath, "project.mk"),
+            "utf-8",
+          );
+
+          for (const line of testCase.expectedProjectMk) {
+            expect(
+              projectMk,
+              `project.mk should contain "${line}" for ${testCase.label}`,
+            ).to.include(line);
+          }
+
+          for (const line of testCase.expectedProjectMkAbsent ?? []) {
+            expect(
+              projectMk,
+              `project.mk should not mention "${line}" for ${testCase.label}`,
+            ).to.not.include(line);
+          }
         }
 
         const jdebugFiles = await emittedJdebugFiles(projectPath);

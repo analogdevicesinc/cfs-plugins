@@ -1211,7 +1211,7 @@ describe("SHARC-FX Multi-Core with TFLM Profiling on M33 Tests - workspace conte
         // whose exact resolution scope isn't guaranteed by this plugin's own
         // shipped cfsconfig (which only ships an AIModels entry for CM33), so
         // we set it explicitly here to make the test deterministic.
-        (cfsProject as ConfiguredProject & { AIModels: unknown[] }).AIModels =
+        (cfsProject as unknown as { AIModels: unknown[] }).AIModels =
           buildTflmAiModels(coreId);
 
         const socDataModel = JSON.parse(

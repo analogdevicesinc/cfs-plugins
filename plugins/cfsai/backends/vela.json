@@ -1,0 +1,148 @@
+{
+  "SupportedBackends": {
+    "vela": {
+      "Targets": [
+        {
+          "Hardware": {
+            "Soc": "ae822fa0e5597ls0",
+            "Core": "M55_HP",
+            "Accelerator": "NPU_HP",
+            "Config": {
+              "Version": "U55",
+              "Width": 256,
+              "SystemConfiguration": "RTSS_HP_SRAM_MRAM",
+              "MemoryMode": "Shared_Sram"
+            }
+          },
+          "FirmwarePlatform": null
+        },
+        {
+          "Hardware": {
+            "Soc": "ae822fa0e5597ls0",
+            "Core": "M55_HE",
+            "Accelerator": "NPU_HE",
+            "Config": {
+              "Version": "U55",
+              "Width": 128,
+              "SystemConfiguration": "RTSS_HE_SRAM_MRAM",
+              "MemoryMode": "Shared_Sram"
+            }
+          },
+          "FirmwarePlatform": null
+        },
+        {
+          "Hardware": {
+            "Soc": "ae822fa0e5597ls0",
+            "Core": "M55_HE",
+            "Accelerator": "NPU_HG",
+            "Config": {
+              "Version": "U85",
+              "Width": 256,
+              "SystemConfiguration": "Ethos_U85_SRAM_MRAM",
+              "MemoryMode": "Shared_Sram"
+            }
+          },
+          "FirmwarePlatform": null
+        },
+        {
+          "Hardware": {
+            "Soc": "ae822fa0e5597ls0",
+            "Core": "M55_HP",
+            "Accelerator": "NPU_HG",
+            "Config": {
+              "Version": "U85",
+              "Width": 256,
+              "SystemConfiguration": "Ethos_U85_SRAM_MRAM",
+              "MemoryMode": "Shared_Sram"
+            }
+          },
+          "FirmwarePlatform": null
+        },
+        {
+          "Hardware": {
+            "Soc": "ae822fa0e5597ls0",
+            "Core": "A32",
+            "Accelerator": "NPU_HG",
+            "Config": {
+              "Version": "U85",
+              "Width": 256,
+              "SystemConfiguration": "Ethos_U85_SRAM_MRAM",
+              "MemoryMode": "Shared_Sram"
+            }
+          },
+          "FirmwarePlatform": null
+        },
+        {
+          "Hardware": {
+            "Soc": "ae402fa0e5597le0",
+            "Core": "M55_HP",
+            "Accelerator": "NPU_HP",
+            "Config": {
+              "Version": "U55",
+              "Width": 256,
+              "SystemConfiguration": "RTSS_HP_SRAM_MRAM",
+              "MemoryMode": "Shared_Sram"
+            }
+          },
+          "FirmwarePlatform": null
+        },
+        {
+          "Hardware": {
+            "Soc": "ae402fa0e5597le0",
+            "Core": "M55_HE",
+            "Accelerator": "NPU_HE",
+            "Config": {
+              "Version": "U55",
+              "Width": 128,
+              "SystemConfiguration": "RTSS_HE_SRAM_MRAM",
+              "MemoryMode": "Shared_Sram"
+            }
+          },
+          "FirmwarePlatform": null
+        },
+        {
+          "Hardware": {
+            "Soc": "ae402fa0e5597le0",
+            "Core": "M55_HE",
+            "Accelerator": "NPU_HG",
+            "Config": {
+              "Version": "U85",
+              "Width": 256,
+              "SystemConfiguration": "Ethos_U85_SRAM_MRAM",
+              "MemoryMode": "Shared_Sram"
+            }
+          },
+          "FirmwarePlatform": null
+        },
+        {
+          "Hardware": {
+            "Soc": "ae402fa0e5597le0",
+            "Core": "M55_HP",
+            "Accelerator": "NPU_HG",
+            "Config": {
+              "Version": "U85",
+              "Width": 256,
+              "SystemConfiguration": "Ethos_U85_SRAM_MRAM",
+              "MemoryMode": "Shared_Sram"
+            }
+          },
+          "FirmwarePlatform": null
+        },
+        {
+          "Hardware": {
+            "Soc": "ab1c1f4m51820ph0",
+            "Core": "M55_HE",
+            "Accelerator": "NPU_HE",
+            "Config": {
+              "Version": "U55",
+              "Width": 128,
+              "SystemConfiguration": "RTSS_HE_DTCM_MRAM",
+              "MemoryMode": "Shared_Sram"
+            }
+          },
+          "FirmwarePlatform": null
+        }
+      ]
+    }
+  }
+}

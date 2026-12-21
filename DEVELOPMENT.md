@@ -16,7 +16,7 @@ Plugins require SoC data models that are hosted on Cloudsmith as Conan packages.
 ### Prerequisites
 
 - [Python 3](https://www.python.org/)
-- [Conan 2](https://conan.io/) (`pip install conan==2.21.0`)
+- [Conan 2](https://conan.io/) (`pip install conan`)
 
 ### One-time setup
 
@@ -33,7 +33,7 @@ bash scripts/download-datamodels.sh
 The package list is maintained in `scripts/datamodel-packages.conf`. You can also pass packages explicitly on the command line to override, for example:
 
 ```bash
-bash scripts/download-datamodels.sh cfs_base_data_models/2.4.0
+bash scripts/download-datamodels.sh cfs_base_data_models/<version>
 ```
 
 The JSON files are placed in `data-models/socs/` (gitignored). You only need to re-run this when the upstream data models change.

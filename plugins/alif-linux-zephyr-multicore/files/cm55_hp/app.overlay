@@ -1,0 +1,27 @@
+/*
+ * Copyright (c) 2026 Analog Devices, Inc.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * The DevKit-E8 has two RGB LEDs. The board devicetree provides "led0" (a
+ * different GPIO6 pin on each core). This overlay adds "led1", the green
+ * element of the second RGB LED (GPIO7 pin 4).
+ */
+
+/ {
+	aliases {
+		led1 = &aled1;
+	};
+
+	leds {
+		aled1: led_1 {
+			gpios = <&gpio7 4 GPIO_ACTIVE_HIGH>;
+			label = "LED1_G";
+		};
+	};
+};
+
+&gpio7 {
+	status = "okay";
+};

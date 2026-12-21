@@ -286,7 +286,7 @@
         },
         {
           "src": "templates/ssdd/adi_mdma_config_SC8xx.h.eta",
-          "dst": "${context.coreId.toLowerCase().includes('fx') ? 'include/ssdd/services/mdma/adi_mdma_config_SC8xx.h' : 'include/ssdd/adi_mdma_config_SC8xx.h'}",
+          "dst": "${context.coreId.toLowerCase().includes('fx') ? 'include/ssdd/services/dma/adi_mdma_config_SC8xx.h' : 'include/ssdd/adi_mdma_config_SC8xx.h'}",
           "condition": "${context.cfsconfig.Projects?.find(p => p.ProjectId == context.projectId).Peripherals?.some(p => ['EMDMA0', 'EMDMA1'].includes(p.Name))}"
         },
         {
@@ -4337,7 +4337,7 @@
             "Hint": "0",
             "Type": "integer",
             "MinimumValue": 0,
-            "MaximumValue": 4294967295
+            "MaximumValue": 17
           },
           {
             "Id": "ZMZC_ENABLE",

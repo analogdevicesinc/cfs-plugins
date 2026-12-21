@@ -1,0 +1,68 @@
+{
+  "pluginName": "A32 Linux image",
+  "pluginId": "com.analog.workspace.alif.linux.image",
+  "pluginDescription": "Creates a workspace that flashes a prebuilt Alif Linux image to MRAM and OSPI, if required, so Linux runs on the Cortex-A32 (APSS) of the Ensemble E8.",
+  "pluginVersion": "1.1.0",
+  "schemaVersion": "1.2.0",
+  "pluginApiVersion": 1,
+  "author": "Analog Devices, Inc.",
+  "firmwarePlatform": "Linux",
+  "supportedSocs": [
+    {
+      "name": "AE822FA0E5597LS0",
+      "board": "DevKit-E8",
+      "package": "FBGA",
+      "cores": [
+        "A32"
+      ]
+    }
+  ],
+  "features": {
+    "workspace": {
+      "files": [
+        {
+          "src": "files/alif/scripts/linux_images.py",
+          "dst": "linux/scripts/linux_images.py"
+        },
+        {
+          "src": "files/alif/scripts/list_linux_images.py",
+          "dst": "linux/scripts/list_linux_images.py"
+        },
+        {
+          "src": "files/flash_linux_image.py",
+          "dst": "linux/scripts/flash_linux_image.py"
+        },
+        {
+          "src": "files/alif/scripts/configure_setools.py",
+          "dst": "linux/scripts/configure_setools.py"
+        },
+        {
+          "src": "files/alif/scripts/flash_common.py",
+          "dst": "linux/scripts/flash_common.py"
+        },
+        {
+          "src": "files/README.md",
+          "dst": "linux/README.md"
+        }
+      ],
+      "templates": [
+        {
+          "src": "templates/settings.json.eta",
+          "dst": "linux/.vscode/settings.json"
+        },
+        {
+          "src": "templates/cfs.tasks.json.eta",
+          "dst": "linux/.vscode/cfs.tasks.json"
+        },
+        {
+          "src": "templates/.cfsdependencies.eta",
+          "dst": ".cfs/.cfsdependencies"
+        },
+        {
+          "src": "templates/workspace-name.code-workspace.eta",
+          "dst": "${context.workspaceName}.code-workspace"
+        }
+      ]
+    }
+  }
+}

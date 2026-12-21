@@ -1,0 +1,16 @@
+#include <zephyr/dt-bindings/dma/alif_dma_event_router.h>
+
+&pdm {
+    status = "okay";
+    /* DMA0 ch 0, group 2, handshake on, request 31 = PDM_DMA_REQ */
+    dmas = <&evtrtr0 ALIF_DMA_ENCODE(0, 2, 1) 31>;
+    dma-names = "rxdma";
+};
+
+&dma0 {
+    status = "okay";
+};
+
+&evtrtr0 {
+    status = "okay";
+};

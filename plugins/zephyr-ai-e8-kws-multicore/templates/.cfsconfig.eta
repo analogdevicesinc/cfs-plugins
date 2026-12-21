@@ -1,0 +1,53 @@
+{
+  "Copyright": "Copyright (c) <%= new Date().getFullYear() %> Analog Devices, Inc.  All rights reserved. This software is proprietary to Analog Devices, Inc. and its licensors.",
+  "DataModelVersion": "^<%= it.dataModelVersion || '1.0.0' %>",
+  "SchemaVersion": "2.1.0",
+  "Soc": "<%= it.soc %>",
+  "Package": "<%= it.package %>",
+  "BoardName": "<%= it.board || '' %>",
+  "Timestamp": "<%= new Date().toISOString() %>",
+  "Pins": [],
+  "ClockNodes": [],
+  "Projects": [
+<% const boardVariant = it.soc.toUpperCase() === "AE402FA0E5597LE0" ? "ae402fa0e5597xx0" : "ae822fa0e5597xx0"; %>
+<% const cores = [
+  { id: "M55_HE", dir: "cm55_he", rtss: "rtss_he", npu: "NPU_HE" },
+  { id: "M55_HP", dir: "cm55_hp", rtss: "rtss_hp", npu: "NPU_HP" },
+]; %>
+<% cores.forEach((core, i) => { %>
+    {
+      "CoreId": "<%= core.id %>",
+      "ProjectId": "<%= core.id %>",
+      "PluginId": "com.analog.project.zephyr.plugin",
+      "PluginVersion": "^1.1.0",
+      "FirmwarePlatform": "zephyr",
+      "ExternallyManaged": false,
+      "Partitions": [],
+      "Peripherals": [],
+      "PlatformConfig": {
+        "ProjectName": "<%= core.dir %>",
+        "ZephyrVersion": "4.1.0",
+        "ZephyrBoardName": "alif_e8_dk/<%= boardVariant %>/<%= core.rtss %>"
+      },
+      "AIModels": [
+        {
+          "Name": "kws<%= i %>",
+          "Files": {
+            "Model": "./<%= core.dir %>/kws.tflite",
+            "Dataset": "./<%= core.dir %>/kws_input.bin"
+          },
+          "Target": {
+            "Core": "<%= core.id %>",
+            "Accelerator": "<%= core.npu %>"
+          },
+          "Backend": {
+            "Name": "vela",
+            "Extensions": {}
+          },
+          "Enabled": true
+        }
+      ]
+    }<%= i < cores.length - 1 ? "," : "" %>
+<% }) %>
+  ]
+}

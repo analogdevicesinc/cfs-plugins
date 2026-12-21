@@ -1,0 +1,25 @@
+<%~ include("@normalizeSoc", it) %>
+<%~ include("/templates/partials/target-core", it) %>
+<%/* The E4 (AE402) only exists emulated on the E8 DK, so it uses the E8 board
+with the AE402 SoC variant. */%>
+<% const core = it.isHe ? "HE" : "HP"; %>
+<% const ENSEMBLE_SVD_DIR = "${command:cfs.tool.path.zephyr}/tools/alif_ensemble-cmsis-dfp/Debug/SVD/"; %>
+<% const ensembleSvdFile = it.soc.toUpperCase() + "_" + it.coreDir + "_View.svd"; %>
+<% const part = it.soc.toLowerCase().startsWith("ae8")
+  ? { board: `alif_e8_dk/ae822fa0e5597xx0/rtss_${core.toLowerCase()}`, jlinkDevice: `AE822FA0E5597_${core}`, svdFile: ensembleSvdFile }
+  : it.soc.toLowerCase().startsWith("ae4")
+    ? { board: `alif_e8_dk/ae402fa0e5597xx0/rtss_${core.toLowerCase()}`, jlinkDevice: `AE402FA0E5597_${core}`, svdFile: ensembleSvdFile }
+    // No B1 SVD ships in alif_ensemble-cmsis-dfp
+    : { board: "alif_b1_dk/ab1c1f4m51820ph0/rtss_he", jlinkDevice: "AB1C1F4M51820PH", svdFile: null }; %>
+{
+  "cfs.configureWorkspace": "Yes",
+  "cfs.project.board": "<%= part.board %>",
+  "cfs.programFile": "${workspaceFolder}/build/zephyr/zephyr.elf",
+  "cfs.debugPath": "${workspaceFolder}/build/zephyr",
+  "cfs.cmsis.svdFile": "<%= part.svdFile ? ENSEMBLE_SVD_DIR + part.svdFile : '' %>",
+  "cfs.cmsis.pack": "None",
+  "cfs.project.target": "<%= it.projectInflectionPoint(it.soc) %>",
+  "cfs.jlink.device": "<%= part.jlinkDevice %>",
+  "cfs.project.toolchain.id": "arm.zephyr.eabi.toolchain",
+  "cfs.project.firmwarePlatform": "Zephyr"
+}

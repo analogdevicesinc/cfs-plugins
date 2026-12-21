@@ -1,0 +1,8 @@
+{
+  "cfs.project.target": "<%= it.soc %>",
+  "cfs.project.firmwarePlatform": "Linux",
+  "cfs.project.toolchain.id": "alif.a32.linux.toolchain",
+  "cfs.programFile": "${workspaceFolder}/build/<%= it.workspaceName %>",
+  "cfs.debugPath": "${workspaceFolder}/build",
+  "cfs.configureWorkspace": "Yes"
+}

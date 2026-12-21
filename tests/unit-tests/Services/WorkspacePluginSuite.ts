@@ -60,7 +60,7 @@ export interface FoundProject {
 export interface CodeGenProjectSpec {
   projectId: string;
   pluginId: string;
-  files: string[] | ((project: FoundProject) => string[]);
+  files: string[] | ((project: FoundProject, soc: string) => string[]);
 }
 
 /**
@@ -119,6 +119,12 @@ export interface WorkspacePluginSuiteConfig {
    */
   core?: string | ((soc: string) => string);
   /**
+   * The core the workspace is created for, passed to the plugin as
+   * `context.coreId` the way the CLI and IDE do, e.g. "M55_HP". Leave it out
+   * when the plugin does not ask which core to target.
+   */
+  coreId?: string;
+  /**
    * Projects put in the workspace; the first one is the one we build. Leave it
    * out for a single-project plugin and the harness uses one project named after
    * the core folder. Pass a function when the projects depend on the SoC.
@@ -145,7 +151,9 @@ export interface WorkspacePluginSuiteConfig {
    * work them out from the found project (Zephyr names them after the board).
    * Leave it out when the plugin has no code generation.
    */
-  expectedCodeGenFiles?: string[] | ((project: FoundProject) => string[]);
+  expectedCodeGenFiles?:
+    | string[]
+    | ((project: FoundProject, soc: string) => string[]);
   /**
    * For a multi-project plugin (more than one project generating code): the
    * per-project code-gen expectations. Use this instead of projectPluginId +
@@ -164,6 +172,10 @@ export interface WorkspacePluginSuiteConfig {
    * on). Leave it off for plugins that are not meant to compile.
    */
   buildable?: boolean;
+  /**
+   * With buildable, build every project in turn instead of only the first.
+   */
+  buildEachProject?: boolean;
   /**
    * Build one case per artifact type instead of a single default build. Implies
    * buildable, and replaces the plain build test with a matrix over these specs.
@@ -226,12 +238,12 @@ export function runWorkspacePluginSuite(
       ? config.expectedWorkspaceFiles(combo)
       : config.expectedWorkspaceFiles;
 
-  const codeGenFilesFor = (project: FoundProject): string[] => {
+  const codeGenFilesFor = (project: FoundProject, soc: string): string[] => {
     if (config.expectedCodeGenFiles === undefined) {
       return [];
     }
     return typeof config.expectedCodeGenFiles === "function"
-      ? config.expectedCodeGenFiles(project)
+      ? config.expectedCodeGenFiles(project, soc)
       : config.expectedCodeGenFiles;
   };
 
@@ -278,12 +290,17 @@ export function runWorkspacePluginSuite(
       workspacePluginVersion: pluginInfo.pluginVersion,
       workspaceName,
       copyrightDate: new Date().getFullYear().toString(),
-      dataModelVersion: stripVersionRange(socInfo.dataModelVersion),
+      // Most SoCs pin a data model version in supportedSocs. For those that
+      // don't, fall back to a default value.
+      dataModelVersion: socInfo.dataModelVersion
+        ? stripVersionRange(socInfo.dataModelVersion)
+        : "1.1.0",
       package: socInfo.package.toLowerCase(),
       timestamp: new Date().toISOString(),
       board,
       soc,
       projects: projectsFor(soc),
+      ...(config.coreId !== undefined && { coreId: config.coreId }),
     });
 
     // Shared step for the code-gen and build blocks: make the workspace, read the
@@ -609,7 +626,7 @@ export function runWorkspacePluginSuite(
 
               await new CodeGenerationService().validateGeneratedFiles(
                 generatedFiles,
-                codeGenFilesFor(project),
+                codeGenFilesFor(project, soc),
                 joinPath(codeGenerationPath, projectsFor(soc)[0].name),
               );
             });
@@ -641,7 +658,7 @@ export function runWorkspacePluginSuite(
               for (const { spec, project, generatedFiles } of results) {
                 const expected =
                   typeof spec.files === "function"
-                    ? spec.files(project)
+                    ? spec.files(project, soc)
                     : spec.files;
                 await codeGenService.validateGeneratedFiles(
                   generatedFiles,
@@ -844,11 +861,16 @@ export function runWorkspacePluginSuite(
                 }
 
                 const workspaceDir = path.resolve(codeGenerationPath);
-                workspaceBuildService.buildProject(
-                  cfsUtil!,
-                  workspaceDir,
-                  path.join(workspaceDir, projectsFor(soc)[0].name),
-                );
+                const buildTargets = config.buildEachProject
+                  ? projectsFor(soc)
+                  : projectsFor(soc).slice(0, 1);
+                for (const { name } of buildTargets) {
+                  workspaceBuildService.buildProject(
+                    cfsUtil!,
+                    workspaceDir,
+                    path.join(workspaceDir, name),
+                  );
+                }
               }).timeout(BUILD_TEST_TIMEOUT_MS);
             });
           });

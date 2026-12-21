@@ -8,19 +8,16 @@
       "type": "cortex-debug",
       "runToEntryPoint": "main",
       "servertype": "jlink",
+      "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.debuggerPath}-py",
+      "objdumpPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.paths}/arm-zephyr-eabi-objdump",
       "linux": {
-        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe",
-        "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain}/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gdb-py",
-        "objdumpPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain}/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-objdump"
+        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe"
       },
       "windows": {
-        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCL.exe",
-        "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain}/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gdb-py.exe",
-        "objdumpPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain}/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-objdump.exe"
+        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCL.exe"
       },
       "osx": {
-        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe",
-        "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain}/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gdb"
+        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe"
       },
       "device": "${config:cfs.jlink.device}",
       "interface": "swd",
@@ -43,19 +40,16 @@
       "type": "cortex-debug",
       "runToEntryPoint": "main",
       "servertype": "jlink",
+      "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.debuggerPath}-py",
+      "objdumpPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.paths}/arm-zephyr-eabi-objdump",
       "linux": {
-        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe",
-        "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain}/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gdb-py",
-        "objdumpPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain}/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-objdump"
+        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe"
       },
       "windows": {
-        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCL.exe",
-        "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain}/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gdb-py.exe",
-        "objdumpPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain}/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-objdump.exe"
+        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCL.exe"
       },
       "osx": {
-        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe",
-        "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain}/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gdb"
+        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe"
       },
       "device": "${config:cfs.jlink.device}",
       "interface": "swd",
@@ -78,19 +72,16 @@
       "type": "cortex-debug",
       "runToEntryPoint": "main",
       "servertype": "jlink",
+      "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.debuggerPath}-py",
+      "objdumpPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.paths}/arm-zephyr-eabi-objdump",
       "linux": {
-        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe",
-        "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain}/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gdb-py",
-        "objdumpPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain}/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-objdump"
+        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe"
       },
       "windows": {
-        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCL.exe",
-        "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain}/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gdb-py.exe",
-        "objdumpPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain}/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-objdump.exe"
+        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCL.exe"
       },
       "osx": {
-        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe",
-        "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain}/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gdb"
+        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe"
       },
       "device": "${config:cfs.jlink.device}",
       "interface": "swd",
@@ -113,19 +104,16 @@
       "type": "cortex-debug",
       "runToEntryPoint": "main",
       "servertype": "jlink",
+      "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.debuggerPath}-py",
+      "objdumpPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain.paths}/arm-zephyr-eabi-objdump",
       "linux": {
-        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe",
-        "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain}/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gdb-py",
-        "objdumpPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain}/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-objdump"
+        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe"
       },
       "windows": {
-        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCL.exe",
-        "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain}/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gdb-py.exe",
-        "objdumpPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain}/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-objdump.exe"
+        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCL.exe"
       },
       "osx": {
-        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe",
-        "gdbPath": "${cfs:tool.path.arm.zephyr.eabi.toolchain}/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gdb"
+        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe"
       },
       "device": "${config:cfs.jlink.device}",
       "interface": "swd",

@@ -1,3 +1,13 @@
+// Copyright (c) 2025-2026 Analog Devices, Inc.
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 import commonjs from "@rollup/plugin-commonjs";
 import { nodeResolve } from "@rollup/plugin-node-resolve";
 import typescript from "@rollup/plugin-typescript";
@@ -33,13 +43,36 @@ const sharedAssets = [
       "common/sharcfx-qemu/templates/**"
     ],
     appliesTo: (dir) => dir.startsWith("sharcfx-")
+  },
+  {
+    src: ["common/alif/scripts/**"],
+    appliesTo: (dir) => {
+      const ALIF_PLUGINS = new Set([
+        "alif-linux-image",
+        "zephyr-ai-e8-kws-multicore",
+        "alif-linux-zephyr-multicore",
+        "zephyr-project-plugin",
+        "zephyr-single-core-blinky",
+        "zephyr-single-core-ble-multiprofile",
+        "zephyr-multi-core-ipc-mhu",
+        "zephyr-single-core-uart-echo",
+        "zephyr-single-core-tflm-kws",
+        "zephyr-single-core-dmic",
+        "zephyr-single-core-tflm-prof-alif"
+      ]);
+      return ALIF_PLUGINS.has(dir);
+    }
   }
 ];
 
 const getSharedAssetTargets = (dir) =>
   sharedAssets
     .filter(({ appliesTo }) => appliesTo(dir))
-    .map(({ src }) => ({ src, dest: `dist/${dir}/files/` }));
+    .map(({ src, dest }) => ({
+      src,
+      dest:
+        dest != null ? `dist/${dir}/${dest}` : `dist/${dir}/files/`
+    }));
 
 const config = async () => {
   const files = await fg.glob("./**/*.ts", {
@@ -154,6 +187,29 @@ const config = async () => {
         external: () => true
       });
     }
+  });
+
+  // Copy top-level cfsai assets once into dist/
+  configs.push({
+    input: "virtual:empty",
+    output: { dir: "dist", format: "es" },
+    plugins: [
+      {
+        name: "virtual-empty-cfsai",
+        resolveId(id) {
+          if (id === "virtual:empty") return id;
+        },
+        load(id) {
+          if (id === "virtual:empty") return "export {}";
+        }
+      },
+      copy({
+        targets: [{ src: ["cfsai/**"], dest: "dist/cfsai" }],
+        flatten: false,
+        onlyFiles: true
+      })
+    ],
+    external: () => true
   });
 
   return configs;

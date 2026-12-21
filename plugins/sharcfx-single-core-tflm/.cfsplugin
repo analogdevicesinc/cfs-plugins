@@ -2,7 +2,7 @@
   "pluginName": "SHARC-FX Single Core with TFLM",
   "pluginDescription": "SHARC-FX (core 1) and TensorFlow Lite Micro template.",
   "pluginId": "com.analog.sharcfx.tflm.example",
-  "pluginVersion": "1.3.0",
+  "pluginVersion": "1.4.0",
   "schemaVersion": "1.2.0",
   "author": "Analog Devices, Inc.",
   "firmwarePlatform": "SHARC-FX",
@@ -172,8 +172,8 @@
           "dst": "sfx/src/linker"
         },
         {
-          "src": "files/sfx/hello_world_f32.tflite",
-          "dst": "sfx/hello_world_f32.tflite"
+          "src": "files/sfx/hello_world_i8.tflite",
+          "dst": "sfx/hello_world_i8.tflite"
         },
         {
           "src": "files/gdb_toolbox/configs/memory-dump.json",

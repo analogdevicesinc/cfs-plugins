@@ -1,0 +1,101 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build",
+      "id": "build",
+      "type": "shell",
+      "command": "west build -b ${config:cfs.project.board}",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "pristine build",
+      "id": "pristine build",
+      "type": "shell",
+      "command": "west build -b ${config:cfs.project.board} --pristine=always",
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      },
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "clean",
+      "id": "clean",
+      "type": "shell",
+      "windows": {
+        "command": "if exist build rmdir /s /q build"
+      },
+      "osx": {
+        "command": "rm -rf build"
+      },
+      "linux": {
+        "command": "rm -rf build"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "stop RTT server",
+      "id": "stop RTT server",
+      "type": "shell",
+      "args": [
+        "-B",
+        "${workspaceFolder}/../a32/scripts/rtt_server.py",
+        "--stop"
+      ],
+      "windows": {
+        "command": "call \"${config:cfs.sdk.path}/Tools/python/python.exe\""
+      },
+      "osx": {
+        "command": "\"${config:cfs.sdk.path}/Tools/python/bin/python\""
+      },
+      "linux": {
+        "command": "\"${config:cfs.sdk.path}/Tools/python/bin/python\""
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Release M55 mailbox",
+      "id": "Release M55 mailbox",
+      "type": "shell",
+      "args": [
+        "-B",
+        "${workspaceFolder}/scripts/release_m55_mailbox.py",
+        "all"
+      ],
+      "windows": {
+        "command": "call \"${config:cfs.sdk.path}/Tools/python/python.exe\""
+      },
+      "osx": {
+        "command": "\"${config:cfs.sdk.path}/Tools/python/bin/python\""
+      },
+      "linux": {
+        "command": "\"${config:cfs.sdk.path}/Tools/python/bin/python\""
+      },
+      "presentation": { "reveal": "silent" }
+    },
+    {
+      "label": "Pre-launch tasks",
+      "id": "pre-launch-tasks",
+      "type": "shell",
+      "windows": {
+        "command": "call \"${config:cfs.sdk.path}/Tools/python/python.exe\" -B \"${workspaceFolder}/../a32/scripts/rtt_server.py\" --stop && call \"${config:cfs.sdk.path}/Tools/python/python.exe\" -B \"${workspaceFolder}/scripts/release_m55_mailbox.py\" all"
+      },
+      "osx": {
+        "command": "\"${config:cfs.sdk.path}/Tools/python/bin/python\" -B \"${workspaceFolder}/../a32/scripts/rtt_server.py\" --stop && \"${config:cfs.sdk.path}/Tools/python/bin/python\" -B \"${workspaceFolder}/scripts/release_m55_mailbox.py\" all"
+      },
+      "linux": {
+        "command": "\"${config:cfs.sdk.path}/Tools/python/bin/python\" -B \"${workspaceFolder}/../a32/scripts/rtt_server.py\" --stop && \"${config:cfs.sdk.path}/Tools/python/bin/python\" -B \"${workspaceFolder}/scripts/release_m55_mailbox.py\" all"
+      },
+      "problemMatcher": []
+    }
+  ]
+}

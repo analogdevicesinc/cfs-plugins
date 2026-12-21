@@ -38,6 +38,27 @@ After flashing, the LED starts to blink and messages with the current LED state
 are printed on the console. If a runtime error occurs, the sample exits without
 printing to the console.
 
+Console output on Alif SoCs
+===========================
+
+On the Alif DevKits the console is sent over SEGGER RTT
+(``CONFIG_USE_SEGGER_RTT`` and ``CONFIG_RTT_CONSOLE``) instead of a UART, so it
+is read through the J-Link debug probe and no serial connection is needed.
+
+- After **Flash & Run (JLink)**, a J-Link GDB server is left running in the
+  background and serves the RTT output on TCP port ``19021``. It keeps
+  running after flashing, including while you debug in CodeFusion Studio,
+  so the log stays available. Connect a TCP terminal, such as the VS Code
+  Serial Monitor in TCP mode (``localhost``, port ``19021``), to view it.
+- Alternatively, open the SEGGER J-Link RTT Viewer, connect over
+  USB/SWD to the ``CM55_HE`` core and set the RTT control block address to the
+  address of the ``_SEGGER_RTT`` symbol in ``build/zephyr/zephyr.map``.
+
+Only one client can be connected to the RTT output at a time.
+
+The Alif Ensemble SoC does not select ``HAS_SEGGER_RTT`` in Zephyr, so the
+project's ``Kconfig`` selects it to make ``CONFIG_USE_SEGGER_RTT`` available.
+
 Build errors
 ************
 

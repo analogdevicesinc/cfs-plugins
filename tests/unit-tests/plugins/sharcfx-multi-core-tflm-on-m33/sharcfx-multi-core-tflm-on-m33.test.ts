@@ -69,7 +69,7 @@ runWorkspacePluginSuite(pluginInfo, {
     "m33/ADSP-SC83x.ld",
     "m33/Makefile",
     "m33/README.md",
-    "m33/hello_world_f32.tflite",
+    "m33/hello_world_i8.tflite",
     "m33/project.mk",
     "m33/src/main.cpp",
     "sfx/.vscode/c_cpp_properties.json",
@@ -1248,7 +1248,7 @@ describe("SHARC-FX Multi-Core with TFLM on M33 Tests - workspace content", () =>
         // whose exact resolution scope isn't guaranteed by this plugin's own
         // shipped cfsconfig (which only ships an AIModels entry for CM33), so
         // we set it explicitly here to make the test deterministic.
-        (cfsProject as ConfiguredProject & { AIModels: unknown[] }).AIModels =
+        (cfsProject as unknown as { AIModels: unknown[] }).AIModels =
           buildTflmAiModels(coreId);
 
         const socDataModel = JSON.parse(

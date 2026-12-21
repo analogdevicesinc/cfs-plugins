@@ -1,0 +1,115 @@
+<%~ include("@normalizeSoc", it) %>
+<%/* The AE402 (E4) only exists as an emulated part on the E8 DK. SES skips an
+ATOC whose part number differs from the AE822 silicon, so for the E4 the SE
+tools must be configured for AE822. See cm55_hp tasks. */%>
+<% const emulatedE4 = it.soc.toUpperCase() === "AE402FA0E5597LE0"; %>
+<% const sePart = emulatedE4 ? "AE822FA0E5597LS0" : it.soc.toUpperCase(); %>
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build",
+      "id": "build",
+      "type": "shell",
+      "command": "west build -b ${config:cfs.project.board}",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": [
+        "$gcc"
+      ]
+    },
+    {
+      "label": "pristine build",
+      "id": "pristine build",
+      "type": "shell",
+      "command": "west build -b ${config:cfs.project.board} --pristine=always",
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      },
+      "problemMatcher": [
+        "$gcc"
+      ]
+    },
+    {
+      "label": "clean",
+      "id": "clean",
+      "type": "shell",
+      "windows": {
+        "command": "if exist build rmdir /s /q build"
+      },
+      "osx": {
+        "command": "rm -rf build"
+      },
+      "linux": {
+        "command": "rm -rf build"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "erase",
+      "id": "erase-mram",
+      "type": "shell",
+      "windows": {
+        "command": "python \"${workspaceFolder}/scripts/configure_setools.py\" <%= sePart %> --erase",
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "PYTHONHOME": "",
+            "PYTHONPATH": "",
+            "PATH": "${config:cfs.sdk.path}/Tools/python;${config:cfs.sdk.path}/Tools/git/usr/bin;${config:cfs.sdk.path};${env:PATH}",
+            "PYTHON_CMD": "none",
+            "CMAKE_PREFIX_PATH": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_SDK_INSTALL_DIR": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_BASE": "${cfs:tool.path.zephyr}/zephyr",
+            "ALIF_SE_TOOLS_DIR": "${cfs:tool.path.alif.setools}"
+          }
+        }
+      },
+      "osx": {
+        "command": "python3 \"${workspaceFolder}/scripts/configure_setools.py\" <%= sePart %> --erase",
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "PYTHONHOME": "",
+            "PYTHONPATH": "",
+            "PATH": "${config:cfs.sdk.path}/Tools/python/bin:${config:cfs.sdk.path}/Tools/git/usr/bin:${config:cfs.sdk.path}:${env:PATH}",
+            "PYTHON_CMD": "none",
+            "CMAKE_PREFIX_PATH": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_SDK_INSTALL_DIR": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_BASE": "${cfs:tool.path.zephyr}/zephyr",
+            "ALIF_SE_TOOLS_DIR": "${cfs:tool.path.alif.setools}"
+          }
+        }
+      },
+      "linux": {
+        "command": "python3 \"${workspaceFolder}/scripts/configure_setools.py\" <%= sePart %> --erase",
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "PYTHONHOME": "",
+            "PYTHONPATH": "",
+            "PATH": "${config:cfs.sdk.path}/Tools/python/bin:${config:cfs.sdk.path}/Tools/git/usr/bin:${config:cfs.sdk.path}:${env:PATH}",
+            "PYTHON_CMD": "none",
+            "CMAKE_PREFIX_PATH": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_SDK_INSTALL_DIR": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_BASE": "${cfs:tool.path.zephyr}/zephyr",
+            "ALIF_SE_TOOLS_DIR": "${cfs:tool.path.alif.setools}"
+          }
+        }
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      },
+      "problemMatcher": [],
+      "dependsOn": []
+    }
+  ]
+}

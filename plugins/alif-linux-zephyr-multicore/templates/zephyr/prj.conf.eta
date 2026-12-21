@@ -1,0 +1,35 @@
+# This file was generated using Analog Devices CodeFusion Studio.
+# https://github.com/analogdevicesinc/codefusion-studio
+#
+# Generated at: <%= new Date().toISOString() %> 
+#
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) <%= new Date().getFullYear() %> Analog Devices, Inc.
+
+<%~ include("@normalizeSoc", it) %>
+<% const isHP = it.relativeFilePath.includes("cm55_hp"); %>
+<% const loadOffset = isHP ? "0x460000" : "0x4C0000"; %>
+<% const loadSize = isHP ? "0x60000" : "0xB0000"; %>
+# Where this core's image lives in MRAM. Linux occupies the start of MRAM, so the
+# Zephyr defaults (which start at 0x80000000 or 0x80200000) would overwrite it.
+# These values must match a32/scripts/multicore_layout.json; the flash task
+# refuses to write an image linked anywhere else.
+<%~ "CONFIG_FLASH_LOAD_OFFSET=" + loadOffset + "\nCONFIG_FLASH_LOAD_SIZE=" + loadSize + "\n" %>
+
+# Build for debug (no optimizations) by default
+CONFIG_DEBUG=y
+CONFIG_NO_OPTIMIZATIONS=y
+
+# Enable thread awareness when debugging
+CONFIG_THREAD_NAME=y
+CONFIG_DEBUG_THREAD_INFO=y
+
+CONFIG_BOOT_BANNER=n
+
+# Send the console (printk) over SEGGER RTT instead of a UART
+CONFIG_USE_SEGGER_RTT=y
+CONFIG_RTT_CONSOLE=y
+CONFIG_UART_CONSOLE=n
+# Hold the whole run, so the log can still be read after attaching post-flash
+CONFIG_SEGGER_RTT_BUFFER_SIZE_UP=4096
+

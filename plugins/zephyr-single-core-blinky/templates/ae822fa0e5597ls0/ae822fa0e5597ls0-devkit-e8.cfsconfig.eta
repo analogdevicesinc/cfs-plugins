@@ -1,0 +1,20 @@
+  "Pins": [],
+  "ClockNodes": [],
+  "Projects": [
+    {
+      "CoreId": "M55_HE",
+      "ProjectId": "M55_HE",
+      "PluginId": "com.analog.project.zephyr.plugin",
+      "PluginVersion": "^1.5.0",
+      "FirmwarePlatform": "zephyr",
+      "ExternallyManaged": false,
+      "Partitions": [],
+      "Peripherals": [],
+      "PlatformConfig": {
+        "ProjectName": "CM55_HE",
+        "ZephyrVersion": "4.1.0",
+        "ZephyrBoardName": "alif_e8_dk/ae822fa0e5597xx0/rtss_he",
+        "EnableCoreDump": true
+      }
+    }
+  ]

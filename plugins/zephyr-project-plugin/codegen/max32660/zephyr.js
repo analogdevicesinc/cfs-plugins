@@ -15,61 +15,8 @@
 if (it.cfsconfig.Package.toUpperCase() === "TQFN24") {
 
 peripheralData = [
-    { zephyr: "dma0", datamodel: "DMA", enable: "ENABLE"},
     { zephyr: "flc0", datamodel: "FLC", enable: "ENABLE"},
-    { zephyr: "i2c0", datamodel: "I2C0", enable: "I2C0_ENABLE",
-      pins: [
-          { signal: "SDA", pin: "13", name: "i2c0_sda_p0_9"},
-          { signal: "SCL", pin: "14", name: "i2c0_scl_p0_8"}
-      ],
-      config: [
-          { name: "clock-frequency", type: "int", control: "FREQ", cfg_default: "100000",
-            value: x => convertToUnitsMacro(x, "FREQ", 1000)}
-      ]},
-    { zephyr: "i2c1", datamodel: "I2C1", enable: "I2C1_ENABLE",
-      pins: [
-          { signal: "SDA", pin: "23", name: "i2c1_sda_p0_3"},
-          { signal: "SCL", pin: "24", name: "i2c1_scl_p0_2"}
-      ],
-      config: [
-          { name: "clock-frequency", type: "int", control: "FREQ", cfg_default: "100000",
-            value: x => convertToUnitsMacro(x, "FREQ", 1000)}
-      ]},
     { zephyr: "rtc_counter", datamodel: "RTC"},
-    { zephyr: "spi0", datamodel: "SPI0", enable: "ENABLE",
-      pins: [
-          { signal: "CS0", pin: "18", name: "spi0_ss0_p0_7"},
-          { signal: "SCK", pin: "19", name: "spi0_sck_p0_6"},
-          { signal: "MOSI", pin: "20", name: "spi0_mosi_p0_5"},
-          { signal: "MISO", pin: "21", name: "spi0_miso_p0_4"}
-      ],
-      config: [
-          { name: "clock-frequency", type: "int", control: "FREQ", cfg_default: "15000000",
-            value: x => convertToUnitsMacro(x, "FREQ", 1000)}
-      ]},
-    { zephyr: "timer0", datamodel: "TMR0", enable: "TMR0_ENABLE",
-      pins: [
-          { signal: "IOA", pin: "23", name: "tmr0_p0_3"}
-      ],
-      subnode: () => getAssignedPeripheral("TMR0").Config?.MODE === "COMPARE" ? "counter" : "pwm",
-      pins_node: () => getAssignedPeripheral("TMR0").Config?.MODE === "COMPARE" ? undefined : "subnode",
-      config: [
-          { name: "prescaler", type: "int", control: "CLKDIV", cfg_default: "1"}
-      ]},
-    { zephyr: "timer1", datamodel: "TMR1", enable: "TMR1_ENABLE",
-      pins: [],
-      subnode: () => getAssignedPeripheral("TMR1").Config?.MODE === "COMPARE" ? "counter" : "pwm",
-      pins_node: () => getAssignedPeripheral("TMR1").Config?.MODE === "COMPARE" ? undefined : "subnode",
-      config: [
-          { name: "prescaler", type: "int", control: "CLKDIV", cfg_default: "1"}
-      ]},
-    { zephyr: "timer2", datamodel: "TMR2", enable: "TMR2_ENABLE",
-      pins: [],
-      subnode: () => getAssignedPeripheral("TMR2").Config?.MODE === "COMPARE" ? "counter" : "pwm",
-      pins_node: () => getAssignedPeripheral("TMR2").Config?.MODE === "COMPARE" ? undefined : "subnode",
-      config: [
-          { name: "prescaler", type: "int", control: "CLKDIV", cfg_default: "1"}
-      ]},
     { zephyr: "uart0", datamodel: "UART0", enable: "UART0_ENABLE",
       pins: [
           { signal: "RTS", pin: "18", name: "uart0_rts_p0_7"},
@@ -107,68 +54,14 @@ peripheralData = [
           { name: "stop-bits", type: "string", control: "STOP_BITS", cfg_default: "1",
             value: x => (x === "1" ? "1" : (getAssignedPeripheral("UART1").Config?.CHAR_SIZE === "5" ? "1_5" : "2"))},
           { name: "data-bits", type: "int", control: "CHAR_SIZE", cfg_default: "5"}
-      ]},
-    { zephyr: "wdt0", datamodel: "WDT0"}
+      ]}
 ];
 
 } else if (it.cfsconfig.Package.toUpperCase() === "TQFN20") {
 
 peripheralData = [
-    { zephyr: "dma0", datamodel: "DMA", enable: "ENABLE"},
     { zephyr: "flc0", datamodel: "FLC", enable: "ENABLE"},
-    { zephyr: "i2c0", datamodel: "I2C0", enable: "I2C0_ENABLE",
-      pins: [
-          { signal: "SDA", pin: "11", name: "i2c0_sda_p0_9"},
-          { signal: "SCL", pin: "12", name: "i2c0_scl_p0_8"}
-      ],
-      config: [
-          { name: "clock-frequency", type: "int", control: "FREQ", cfg_default: "100000",
-            value: x => convertToUnitsMacro(x, "FREQ", 1000)}
-      ]},
-    { zephyr: "i2c1", datamodel: "I2C1", enable: "I2C1_ENABLE",
-      pins: [
-          { signal: "SDA", pin: "19", name: "i2c1_sda_p0_3"},
-          { signal: "SCL", pin: "20", name: "i2c1_scl_p0_2"}
-      ],
-      config: [
-          { name: "clock-frequency", type: "int", control: "FREQ", cfg_default: "100000",
-            value: x => convertToUnitsMacro(x, "FREQ", 1000)}
-      ]},
     { zephyr: "rtc_counter", datamodel: "RTC"},
-    { zephyr: "spi0", datamodel: "SPI0", enable: "ENABLE",
-      pins: [
-          { signal: "CS0", pin: "15", name: "spi0_ss0_p0_7"},
-          { signal: "SCK", pin: "16", name: "spi0_sck_p0_6"},
-          { signal: "MOSI", pin: "17", name: "spi0_mosi_p0_5"},
-          { signal: "MISO", pin: "18", name: "spi0_miso_p0_4"}
-      ],
-      config: [
-          { name: "clock-frequency", type: "int", control: "FREQ", cfg_default: "15000000",
-            value: x => convertToUnitsMacro(x, "FREQ", 1000)}
-      ]},
-    { zephyr: "timer0", datamodel: "TMR0", enable: "TMR0_ENABLE",
-      pins: [
-          { signal: "IOA", pin: "19", name: "tmr0_p0_3"}
-      ],
-      subnode: () => getAssignedPeripheral("TMR0").Config?.MODE === "COMPARE" ? "counter" : "pwm",
-      pins_node: () => getAssignedPeripheral("TMR0").Config?.MODE === "COMPARE" ? undefined : "subnode",
-      config: [
-          { name: "prescaler", type: "int", control: "CLKDIV", cfg_default: "1"}
-      ]},
-    { zephyr: "timer1", datamodel: "TMR1", enable: "TMR1_ENABLE",
-      pins: [],
-      subnode: () => getAssignedPeripheral("TMR1").Config?.MODE === "COMPARE" ? "counter" : "pwm",
-      pins_node: () => getAssignedPeripheral("TMR1").Config?.MODE === "COMPARE" ? undefined : "subnode",
-      config: [
-          { name: "prescaler", type: "int", control: "CLKDIV", cfg_default: "1"}
-      ]},
-    { zephyr: "timer2", datamodel: "TMR2", enable: "TMR2_ENABLE",
-      pins: [],
-      subnode: () => getAssignedPeripheral("TMR2").Config?.MODE === "COMPARE" ? "counter" : "pwm",
-      pins_node: () => getAssignedPeripheral("TMR2").Config?.MODE === "COMPARE" ? undefined : "subnode",
-      config: [
-          { name: "prescaler", type: "int", control: "CLKDIV", cfg_default: "1"}
-      ]},
     { zephyr: "uart0", datamodel: "UART0", enable: "UART0_ENABLE",
       pins: [
           { signal: "RTS", pin: "15", name: "uart0_rts_p0_7"},
@@ -206,68 +99,14 @@ peripheralData = [
           { name: "stop-bits", type: "string", control: "STOP_BITS", cfg_default: "1",
             value: x => (x === "1" ? "1" : (getAssignedPeripheral("UART1").Config?.CHAR_SIZE === "5" ? "1_5" : "2"))},
           { name: "data-bits", type: "int", control: "CHAR_SIZE", cfg_default: "5"}
-      ]},
-    { zephyr: "wdt0", datamodel: "WDT0"}
+      ]}
 ];
 
 } else if (it.cfsconfig.Package.toUpperCase() === "WLP") {
 
 peripheralData = [
-    { zephyr: "dma0", datamodel: "DMA", enable: "ENABLE"},
     { zephyr: "flc0", datamodel: "FLC", enable: "ENABLE"},
-    { zephyr: "i2c0", datamodel: "I2C0", enable: "I2C0_ENABLE",
-      pins: [
-          { signal: "SDA", pin: "B3", name: "i2c0_sda_p0_9"},
-          { signal: "SCL", pin: "B4", name: "i2c0_scl_p0_8"}
-      ],
-      config: [
-          { name: "clock-frequency", type: "int", control: "FREQ", cfg_default: "100000",
-            value: x => convertToUnitsMacro(x, "FREQ", 1000)}
-      ]},
-    { zephyr: "i2c1", datamodel: "I2C1", enable: "I2C1_ENABLE",
-      pins: [
-          { signal: "SCL", pin: "D1", name: "i2c1_scl_p0_2"},
-          { signal: "SDA", pin: "D2", name: "i2c1_sda_p0_3"}
-      ],
-      config: [
-          { name: "clock-frequency", type: "int", control: "FREQ", cfg_default: "100000",
-            value: x => convertToUnitsMacro(x, "FREQ", 1000)}
-      ]},
     { zephyr: "rtc_counter", datamodel: "RTC"},
-    { zephyr: "spi0", datamodel: "SPI0", enable: "ENABLE",
-      pins: [
-          { signal: "SCK", pin: "C3", name: "spi0_sck_p0_6"},
-          { signal: "CS0", pin: "C4", name: "spi0_ss0_p0_7"},
-          { signal: "MISO", pin: "D3", name: "spi0_miso_p0_4"},
-          { signal: "MOSI", pin: "D4", name: "spi0_mosi_p0_5"}
-      ],
-      config: [
-          { name: "clock-frequency", type: "int", control: "FREQ", cfg_default: "15000000",
-            value: x => convertToUnitsMacro(x, "FREQ", 1000)}
-      ]},
-    { zephyr: "timer0", datamodel: "TMR0", enable: "TMR0_ENABLE",
-      pins: [
-          { signal: "IOA", pin: "D2", name: "tmr0_p0_3"}
-      ],
-      subnode: () => getAssignedPeripheral("TMR0").Config?.MODE === "COMPARE" ? "counter" : "pwm",
-      pins_node: () => getAssignedPeripheral("TMR0").Config?.MODE === "COMPARE" ? undefined : "subnode",
-      config: [
-          { name: "prescaler", type: "int", control: "CLKDIV", cfg_default: "1"}
-      ]},
-    { zephyr: "timer1", datamodel: "TMR1", enable: "TMR1_ENABLE",
-      pins: [],
-      subnode: () => getAssignedPeripheral("TMR1").Config?.MODE === "COMPARE" ? "counter" : "pwm",
-      pins_node: () => getAssignedPeripheral("TMR1").Config?.MODE === "COMPARE" ? undefined : "subnode",
-      config: [
-          { name: "prescaler", type: "int", control: "CLKDIV", cfg_default: "1"}
-      ]},
-    { zephyr: "timer2", datamodel: "TMR2", enable: "TMR2_ENABLE",
-      pins: [],
-      subnode: () => getAssignedPeripheral("TMR2").Config?.MODE === "COMPARE" ? "counter" : "pwm",
-      pins_node: () => getAssignedPeripheral("TMR2").Config?.MODE === "COMPARE" ? undefined : "subnode",
-      config: [
-          { name: "prescaler", type: "int", control: "CLKDIV", cfg_default: "1"}
-      ]},
     { zephyr: "uart0", datamodel: "UART0", enable: "UART0_ENABLE",
       pins: [
           { signal: "CTS", pin: "C3", name: "uart0_cts_p0_6"},
@@ -299,8 +138,7 @@ peripheralData = [
           { name: "stop-bits", type: "string", control: "STOP_BITS", cfg_default: "1",
             value: x => (x === "1" ? "1" : (getAssignedPeripheral("UART1").Config?.CHAR_SIZE === "5" ? "1_5" : "2"))},
           { name: "data-bits", type: "int", control: "CHAR_SIZE", cfg_default: "5"}
-      ]},
-    { zephyr: "wdt0", datamodel: "WDT0"}
+      ]}
 ];
 
 }

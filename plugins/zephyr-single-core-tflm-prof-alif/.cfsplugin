@@ -1,0 +1,157 @@
+{
+  "pluginName": "Zephyr Single Core TensorFlow AI Inference Profiling (Alif)",
+  "pluginDescription": "Single Core Zephyr TensorFlow Lite Micro (TFLM) Profiling (Alif)",
+  "pluginId": "com.analog.zephyr.workspace.tflm.prof.alif",
+  "pluginVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
+  "author": "Analog Devices, Inc.",
+  "firmwarePlatform": "zephyr",
+  "supportedSocs": [
+    {
+      "name": "AB1C1F4M51820PH0",
+      "board": "DevKit-B1",
+      "package": "FBGA",
+      "dataModelVersion": "^1.0.0",
+      "cores": [
+        "M55_HE"
+      ]
+    },
+    {
+      "name": "AE822FA0E5597LS0",
+      "board": "DevKit-E8",
+      "package": "FBGA",
+      "dataModelVersion": "^1.0.0",
+      "cores": [
+        "M55_HE",
+        "M55_HP"
+      ]
+    },
+    {
+      "name": "AE402FA0E5597LE0",
+      "board": "DevKit-E8",
+      "package": "FBGA",
+      "dataModelVersion": "^1.0.0",
+      "cores": [
+        "M55_HE",
+        "M55_HP"
+      ]
+    }
+  ],
+  "features": {
+    "aiprof": {},
+    "workspace": {
+      "files": [
+        {
+          "src": "files/model.tflite",
+          "dst": "${String(context.coreId ?? 'M55_HE').toUpperCase() === 'M55_HE' ? 'CM55_HE' : 'CM55_HP'}/model.tflite"
+        },
+        {
+          "src": "files/dataset.bin",
+          "dst": "${String(context.coreId ?? 'M55_HE').toUpperCase() === 'M55_HE' ? 'CM55_HE' : 'CM55_HP'}/dataset.bin"
+        },
+        {
+          "src": "files/README.rst",
+          "dst": "${String(context.coreId ?? 'M55_HE').toUpperCase() === 'M55_HE' ? 'CM55_HE' : 'CM55_HP'}/README.rst"
+        },
+        {
+          "src": "files/src/main.cpp",
+          "dst": "${String(context.coreId ?? 'M55_HE').toUpperCase() === 'M55_HE' ? 'CM55_HE' : 'CM55_HP'}/src/main.cpp"
+        },
+        {
+          "src": "files/alif/scripts/configure_setools.py",
+          "dst": "${String(context.coreId ?? 'M55_HE').toUpperCase() === 'M55_HE' ? 'CM55_HE' : 'CM55_HP'}/scripts/configure_setools.py"
+        },
+        {
+          "src": "files/Kconfig",
+          "dst": "${String(context.coreId ?? 'M55_HE').toUpperCase() === 'M55_HE' ? 'CM55_HE' : 'CM55_HP'}/"
+        },
+        {
+          "src": "files/CMakeLists.txt",
+          "dst": "${String(context.coreId ?? 'M55_HE').toUpperCase() === 'M55_HE' ? 'CM55_HE' : 'CM55_HP'}/CMakeLists.txt"
+        },
+        {
+          "src": "files/.vscode/c_cpp_properties.json",
+          "dst": "${String(context.coreId ?? 'M55_HE').toUpperCase() === 'M55_HE' ? 'CM55_HE' : 'CM55_HP'}/.vscode/c_cpp_properties.json"
+        },
+        {
+          "src": "files/.vscode/launch.json",
+          "dst": "${String(context.coreId ?? 'M55_HE').toUpperCase() === 'M55_HE' ? 'CM55_HE' : 'CM55_HP'}/.vscode/launch.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/fault-analyzer.json",
+          "dst": ".cfs/gdb_toolbox/configs/fault-analyzer.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/memory-dump.json",
+          "dst": ".cfs/gdb_toolbox/configs/memory-dump.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/register-dump.json",
+          "dst": ".cfs/gdb_toolbox/configs/register-dump.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/thread-analyzer.json",
+          "dst": ".cfs/gdb_toolbox/configs/thread-analyzer.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/crash-cause-zephyr.json",
+          "dst": ".cfs/gdb_toolbox/configs/crash-cause-zephyr.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/heap-analyzer.json",
+          "dst": ".cfs/gdb_toolbox/configs/heap-analyzer.json"
+        },
+        {
+          "src": "files/gdb_toolbox/gdb/fault-analyzer-arm.gdb",
+          "dst": ".cfs/gdb_toolbox/gdb/fault-analyzer-arm.gdb"
+        },
+        {
+          "src": "files/gdb_toolbox/gdb/thread-analyzer.gdb",
+          "dst": ".cfs/gdb_toolbox/gdb/thread-analyzer.gdb"
+        },
+        {
+          "src": "files/gdb_toolbox/gdb/crash-cause-zephyr.gdb",
+          "dst": ".cfs/gdb_toolbox/gdb/crash-cause-zephyr.gdb"
+        },
+        {
+          "src": "files/gdb_toolbox/gdb/heap-analyzer.gdb",
+          "dst": ".cfs/gdb_toolbox/gdb/heap-analyzer.gdb"
+        }
+      ],
+      "templates": [
+        {
+          "src": "templates/.cfsdependencies.eta",
+          "dst": ".cfs/.cfsdependencies"
+        },
+        {
+          "src": "templates/.cfsconfig.eta",
+          "dst": ".cfs/${context.soc.toLowerCase()}-${context.package.toLowerCase()}.cfsconfig"
+        },
+        {
+          "src": "templates/alif/.vscode/cfs.tasks.json.eta",
+          "dst": "${String(context.coreId ?? 'M55_HE').toUpperCase() === 'M55_HE' ? 'CM55_HE' : 'CM55_HP'}/.vscode/cfs.tasks.json"
+        },
+        {
+          "src": "templates/alif/.vscode/settings.json.eta",
+          "dst": "${String(context.coreId ?? 'M55_HE').toUpperCase() === 'M55_HE' ? 'CM55_HE' : 'CM55_HP'}/.vscode/settings.json"
+        },
+        {
+          "src": "templates/app.overlay.eta",
+          "dst": "${String(context.coreId ?? 'M55_HE').toUpperCase() === 'M55_HE' ? 'CM55_HE' : 'CM55_HP'}/app.overlay"
+        },
+        {
+          "src": "templates/prj.conf.eta",
+          "dst": "${String(context.coreId ?? 'M55_HE').toUpperCase() === 'M55_HE' ? 'CM55_HE' : 'CM55_HP'}/prj.conf"
+        },
+        {
+          "src": "templates/workspace-name.code-workspace.eta",
+          "dst": "${context.workspaceName}.code-workspace"
+        },
+        {
+          "src": "templates/ai.cfsaiprof.eta",
+          "dst": ".cfs/ai.cfsaiprof"
+        }
+      ]
+    }
+  }
+}

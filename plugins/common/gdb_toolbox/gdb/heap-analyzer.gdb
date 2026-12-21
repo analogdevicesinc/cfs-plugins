@@ -4,7 +4,8 @@ import gdb, re, json
 
 # ========= helpers =========
 def jprint(total=None, used=None, peak=None, message=""):
-    print(json.dumps({"total": total or 0, "used": used or 0, "max": peak or 0, "message": message}))
+    # peak=None is reported as null (unavailable) rather than 0
+    print(json.dumps({"total": total or 0, "used": used or 0, "max": peak, "message": message}))
 
 def safe_exec(cmd):
     try: return gdb.execute(cmd, to_string=True) or ""
@@ -108,6 +109,45 @@ def main():
     if read_bytes(p, 1) is None:
         jprint(total, 0, 0, f"Error: Cannot access memory at address 0x{p:08X}")
         return
+
+    # GDB disables ptype /o for struct z_heap (flexible array member), so read the heap directly
+    try:
+        h = gdb.parse_and_eval("*(_system_heap.heap.heap)")
+        if "allocated_bytes" in [f.name for f in h.type.strip_typedefs().fields()]:
+            used, peak = int(h["allocated_bytes"]), int(h["max_allocated_bytes"])
+            msg = ""
+        else:
+            # No CONFIG_SYS_HEAP_RUNTIME_STATS: sum the used chunks like Zephyr's get_alloc_info()
+            fsz = 4 if read_uint(p, 4) == 0 else 2  # chunk header fields are 32 or 16 bit
+            trailer = sizeof_type("struct z_heap_chunk_trailer") or 0
+            end = int(h["end_chunk"])
+            used = 0
+            first = read_uint(p + fsz, fsz)  # chunk 0 holds struct z_heap, so skip it
+            if first is None:
+                jprint(total, 0, 0, f"Error: Cannot access memory at address 0x{p + fsz:08X}")
+                return
+            c = first >> 1
+            if c == 0 or c > end:
+                jprint(total, 0, 0, f"Error: Heap corrupted: invalid size {c} for chunk 0 (end chunk is {end})")
+                return
+            while c < end:
+                size_and_used = read_uint(p + c * 8 + fsz, fsz)
+                if size_and_used is None:
+                    jprint(total, 0, 0, f"Error: Cannot access memory at address 0x{p + c * 8 + fsz:08X}")
+                    return
+                size = size_and_used >> 1
+                if size == 0 or c + size > end:
+                    jprint(total, 0, 0, f"Error: Heap corrupted: chunk {c} has invalid size {size} (end chunk is {end})")
+                    return
+                if size_and_used & 1:
+                    used += size * 8 - 2 * fsz - trailer
+                c += size
+            peak = None  # the historical peak is only tracked with CONFIG_SYS_HEAP_RUNTIME_STATS
+            msg = "Warning: peak usage unavailable (enable CONFIG_SYS_HEAP_RUNTIME_STATS)"
+        jprint(total, used, peak, msg)
+        return
+    except Exception as e:
+        gdb.write(f"heap-analyzer: direct heap read failed ({e}), falling back to ptype /o\n", gdb.STDERR)
 
     # use ptype /o to discover stats block and its fields
     members, top_txt = ptype_members_with_offsets("*(_system_heap.heap.heap)")

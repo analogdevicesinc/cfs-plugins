@@ -1,0 +1,8 @@
+/*
+ * Each M55 core's dedicated Ethos-U55 NPU (ethosu0) is disabled on the E8
+ * devicetree by default: NPU_HE on RTSS_HE and NPU_HP on RTSS_HP.
+ */
+
+&ethosu0 {
+	status = "okay";
+};

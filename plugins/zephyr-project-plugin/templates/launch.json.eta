@@ -1,5 +1,118 @@
 <% if (it.coreId === "RV") { %>
 <%~ include("./riscv/launch.json.eta", it) %>
 <% } else { %>
-<%~ include("./arm/launch.json.eta", it) %>
+<%~ include("@normalizeSoc", it) %>
+<% const gdbPath = '${cfs:tool.path.arm.zephyr.eabi.toolchain.debuggerPath}-py'; %>
+<% const objdumpPath = '${cfs:tool.path.arm.zephyr.eabi.toolchain.paths}/arm-zephyr-eabi-objdump'; %>
+<% const isAlif = it.soc.toLowerCase().startsWith("ae8") || it.soc.toLowerCase().startsWith("ae4") || it.soc.toLowerCase().startsWith("ab1"); %>
+{
+  "configurations": [
+    {
+<% if (!isAlif) { %>
+      "name": "CFS: Debug with GDB and OpenOCD (ARM Embedded)",
+      "executable": "${config:cfs.programFile}",
+      "cwd": "${config:cfs.debugPath}",
+      "request": "launch",
+      "type": "cortex-debug",
+      "runToEntryPoint": "main",
+      "servertype": "openocd",
+      "serverpath": "${config:cfs.openocd.path}/bin/openocd",
+      "gdbPath": "<%~ gdbPath %>",
+      "objdumpPath": "<%~ objdumpPath %>",
+      "svdPath": "${config:cfs.cmsis.svdFile}",
+      "searchDir": ["${config:cfs.openocd.path}/share/openocd/scripts"],
+      "configFiles": [
+        "${config:cfs.openocd.interface}",
+        "${config:cfs.openocd.target}"
+      ],
+      "gdbTarget": "localhost:3333",
+      "preLaunchCommands": [
+        "set logging overwrite on",
+        "set logging file debug-arm.log",
+        "set logging on",
+        "tbreak abort",
+        "tbreak _exit",
+        "set remotetimeout 60"
+      ],
+      "preLaunchTask": "CFS: build"
+    },
+    {
+      "name": "CFS: Debug with OpenOCD and JLink (ARM Embedded)",
+      "executable": "${config:cfs.programFile}",
+      "cwd": "${config:cfs.debugPath}",
+      "request": "launch",
+      "type": "cortex-debug",
+      "runToEntryPoint": "main",
+      "servertype": "openocd",
+      "serverpath": "${config:cfs.openocd.path}/bin/openocd",
+      "gdbPath": "<%~ gdbPath %>",
+      "objdumpPath": "<%~ objdumpPath %>",
+      "device": "${config:cfs.jlink.device}",
+      "interface": "swd",
+      "svdPath": "${config:cfs.cmsis.svdFile}",
+      "searchDir": ["${config:cfs.openocd.path}/share/openocd/scripts"],
+      "configFiles": ["interface/jlink.cfg", "${config:cfs.openocd.target}"],
+      "gdbTarget": "localhost:3333",
+      "preLaunchCommands": [
+        "set logging overwrite on",
+        "set logging file debug-arm.log",
+        "set logging on",
+        "tbreak abort",
+        "tbreak _exit",
+        "set remotetimeout 60"
+      ],
+      "preLaunchTask": "CFS: build"
+    },
+    {
+<% } %>
+      "name": "CFS: Debug with JlinkGDBServer and JLink (ARM Embedded)<%= isAlif ? ' (' + it.coreId.toUpperCase() + ')' : '' %>",
+      "executable": "${config:cfs.programFile}",
+      "cwd": "${config:cfs.debugPath}",
+      "request": "launch",
+      "type": "cortex-debug",
+      "runToEntryPoint": "main",
+      "servertype": "jlink",
+      "gdbPath": "<%~ gdbPath %>",
+      "objdumpPath": "<%~ objdumpPath %>",
+      "linux": {
+        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe"
+      },
+      "windows": {
+        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCL.exe"
+      },
+      "osx": {
+        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe"
+      },
+      "device": "${config:cfs.jlink.device}",
+      "interface": "swd",
+      "svdPath": "${config:cfs.cmsis.svdFile}",
+      "gdbTarget": "localhost:2331",<% if (isAlif && it.coreId === "M55_HP") { %>
+      "serverArgs": ["-rtttelnetport", "19022"],<% } %>
+      "preLaunchCommands": [
+        "set logging overwrite on",
+        "set logging file debug-arm.log",
+        "set logging on",
+        "tbreak abort",
+        "tbreak _exit",
+        "set remotetimeout 60"
+      ],
+      "preLaunchTask": "<%= isAlif ? 'CFS: flash & run' : 'CFS: build' %>"
+<% if (it.platformConfig.EnableCoreDump) { %>
+    },
+    {
+      "name": "CFS: Launch Core Dump Analysis",
+      "type": "cortex-debug",
+      "request": "launch",
+      "servertype": "external",
+      "gdbPath": "<%~ gdbPath %>",
+      "objdumpPath": "<%~ objdumpPath %>",
+      "gdbTarget": "localhost: ${config:cfs.coreDump.gdbServerPort}",
+      "svdPath": "${config:cfs.cmsis.svdFile}",
+      "executable": "${workspaceFolder}/build/zephyr/zephyr.elf",
+      "cwd": "${workspaceFolder}",
+      "overrideLaunchCommands": []
+<% } %>
+    }
+  ]
+}
 <% } %>

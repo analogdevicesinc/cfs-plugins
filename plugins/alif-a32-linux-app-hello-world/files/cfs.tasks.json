@@ -1,0 +1,44 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build",
+      "type": "shell",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "command": "\"${cfs:tool.path.alif.linux_toolchain}\\alif-run.bat\" make"
+      },
+      "linux": {
+        "command": "\"${cfs:tool.path.alif.linux_toolchain}/alif-run.sh\" make"
+      },
+      "osx": {
+        "command": "\"${cfs:tool.path.alif.linux_toolchain}/alif-run.sh\" make"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "clean",
+      "type": "shell",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "command": "if exist build rmdir /s /q build"
+      },
+      "linux": {
+        "command": "rm -rf build"
+      },
+      "osx": {
+        "command": "rm -rf build"
+      },
+      "group": "build",
+      "problemMatcher": []
+    }
+  ]
+}

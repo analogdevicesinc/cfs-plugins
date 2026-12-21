@@ -54,6 +54,7 @@ const fmt = (arr, indent) => JSON.stringify(arr, null, 2).replace(/\n/g, "\n" + 
         "${config:cfs.openocd.interface}",
         "${config:cfs.openocd.target}"
       ],
+      "numberOfProcessors": <%= it.soc.toLowerCase().startsWith("adsp-sc83") ? 2 : 1 %>,
       "openOCDLaunchCommands": ["adapter speed 23000"],
       "preLaunchTask": "CFS: debug: check"
     },

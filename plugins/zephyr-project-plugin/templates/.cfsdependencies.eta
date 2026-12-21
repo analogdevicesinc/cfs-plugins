@@ -1,4 +1,7 @@
 <%~ include("@normalizeSoc", it) %>
+<% if (it.soc.toLowerCase().startsWith("ae8") || it.soc.toLowerCase().startsWith("ae4") || it.soc.toLowerCase().startsWith("ab1")) { %>
+<%~ include("./alif/.cfsdependencies.eta", it) %>
+<% } else { %>
 {
   "version": 1,
   "packages": [
@@ -8,15 +11,16 @@
     },
     {
       "name": "<%= it.coreId === "RV" ? "zephyr_riscv_toolchain" : "zephyr_arm_toolchain" %>",
-      "version": "~1.0.3"
+      "version": "~1.0.4"
     },
     {
       "name": "cfs_base_data_models",
-      "version": "^2.4.0"
+      "version": "^2.5.0"
     },
     {
       "name": "cfs_base_plugins",
-      "version": "^2.4.0"
+      "version": "^2.5.0"
     }
   ]
 }
+<% } %>

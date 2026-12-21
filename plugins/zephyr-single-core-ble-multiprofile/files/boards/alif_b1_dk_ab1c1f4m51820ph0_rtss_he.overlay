@@ -1,0 +1,54 @@
+/* Copyright (C) 2026 Alif Semiconductor - All Rights Reserved.
+ * Use, distribution and modification of this code is permitted under the
+ * terms stated in the Alif Semiconductor Software License Agreement
+ *
+ * You should have received a copy of the Alif Semiconductor Software
+ * License Agreement with this file. If not, please write to:
+ * contact@alifsemi.com, or visit: https://alifsemi.com/license
+ */
+
+/* led0 (green) is defined by the board; led2 (blue) is the advertising status LED */
+&{/} {
+	aliases {
+		led2 = &aled2;
+	};
+
+	leds {
+		aled2: led_2 {
+			gpios = <&gpio4 3 0>;
+			label = "LED0_B";
+		};
+	};
+};
+
+/* BMI323 on I3C0, used for the Environmental Sensing temperature */
+&i3c0 {
+	status = "okay";
+
+	bmi323: bmi323@69000003b810431000 {
+		compatible = "bosch,bmi323";
+		reg = <0x69 0x03b8 0x10431000>;
+		/* Dynamic Address To Be Assigned To The Device */
+		assigned-address = <0xA>;
+		int-gpios = <&gpio6 6 GPIO_ACTIVE_HIGH>;
+		status = "okay";
+	};
+};
+
+/* BMI323 interrupt on P6_6 */
+&pinctrl_gpio6 {
+	group0 {
+		pinmux = <PIN_P6_6__GPIO>;
+	};
+};
+
+&gpio6 {
+	pinctrl-0 = <&pinctrl_gpio6>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+/* I3C bus recovery (scl-gpios / sda-gpios on gpio0) */
+&gpio0 {
+	status = "okay";
+};

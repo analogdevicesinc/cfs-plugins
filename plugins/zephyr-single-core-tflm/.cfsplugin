@@ -2,7 +2,7 @@
   "pluginName": "Zephyr Single Core TensorFlow AI Model",
   "pluginDescription": "Single Core Zephyr TensorFlow Lite Micro (TFLM) template.",
   "pluginId": "com.analog.zephyr.workspace.tflm",
-  "pluginVersion": "1.4.0",
+  "pluginVersion": "1.5.0",
   "schemaVersion": "1.2.0",
   "author": "Analog Devices, Inc.",
   "firmwarePlatform": "zephyr",
@@ -54,8 +54,8 @@
           "dst": "${['max32657','max32658'].includes(context.soc.toLowerCase()) ? 'm33' : 'm4'}/README.rst"
         },
         {
-          "src": "files/hello_world_f32.tflite",
-          "dst": "${['max32657','max32658'].includes(context.soc.toLowerCase()) ? 'm33' : 'm4'}/hello_world_f32.tflite"
+          "src": "files/hello_world_i8.tflite",
+          "dst": "${['max32657','max32658'].includes(context.soc.toLowerCase()) ? 'm33' : 'm4'}/hello_world_i8.tflite"
         },
         {
           "src": "files/gdb_toolbox/configs/fault-analyzer.json",

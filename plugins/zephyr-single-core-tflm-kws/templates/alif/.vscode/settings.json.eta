@@ -1,0 +1,27 @@
+<%~ include("@normalizeSoc", it) %>
+<%
+const ENSEMBLE_SVD_DIR = "${command:cfs.tool.path.zephyr}/tools/alif_ensemble-cmsis-dfp/Debug/SVD/";
+
+const alifParts = {
+  AB1C1F4M51820PH0: {
+    zephyrBoard: "alif_b1_dk/ab1c1f4m51820ph0/rtss_he",
+    jlinkDevice: "AB1C1F4M51820PH",
+    // No B1 SVD ships in alif_ensemble-cmsis-dfp
+    svdFile: null
+  }
+};
+
+const alifPart = alifParts[it.soc.toUpperCase()];
+%>
+{
+  "cfs.configureWorkspace": "Yes",
+  "cfs.project.board": "<%= alifPart.zephyrBoard %>",
+  "cfs.programFile": "${workspaceFolder}/build/zephyr/zephyr.elf",
+  "cfs.debugPath": "${workspaceFolder}/build/zephyr",
+  "cfs.cmsis.svdFile": "<%= alifPart.svdFile ? ENSEMBLE_SVD_DIR + alifPart.svdFile : '' %>",
+  "cfs.cmsis.pack": "None",
+  "cfs.project.target": "<%= it.projectInflectionPoint(it.soc) %>",
+  "cfs.jlink.device": "<%= alifPart.jlinkDevice %>",
+  "cfs.project.toolchain.id": "arm.zephyr.eabi.toolchain",
+  "cfs.project.firmwarePlatform": "Zephyr"
+}

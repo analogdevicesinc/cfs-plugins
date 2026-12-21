@@ -14,7 +14,7 @@
  */
 
 import { runWorkspacePluginSuite } from "@services/WorkspacePluginSuite.js";
-import { loadPluginInfo } from "@utilities/test-utilities.js";
+import { loadPluginInfo, msdkCodeGenFiles } from "@utilities/test-utilities.js";
 
 const pluginInfo = await loadPluginInfo(
   "plugins/dist/msdk-single-core-library-use/.cfsplugin",
@@ -58,5 +58,5 @@ runWorkspacePluginSuite(pluginInfo, {
     "{{soc}}-{{board}}-workspace-gen.code-workspace",
     ".cfs/{{soc}}-{{package}}.cfsconfig",
   ],
-  expectedCodeGenFiles: ["soc_init.c", "soc_init.h", "config.mk", "memory.ld"],
+  expectedCodeGenFiles: (project, soc) => msdkCodeGenFiles(soc, project.CoreId),
 });

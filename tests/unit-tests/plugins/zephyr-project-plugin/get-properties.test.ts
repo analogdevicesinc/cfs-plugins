@@ -31,6 +31,22 @@ const PROJECT_MANIFEST = "plugins/dist/zephyr-project-plugin/.cfsplugin";
 // A real SoC that ships core-dump support (drives an EnableCoreDump property).
 const CORE_DUMP_SOC = "MAX32690";
 
+// Ensemble E8 DK (Alif) target.
+const ENSEMBLE_BOARD = "DevKit-E8";
+const ENSEMBLE_SOC = "AE822FA0E5597LS0";
+// The Zephyr SoC name derived from ENSEMBLE_SOC, hardcoded independently of
+// getAlifZephyrSoc so a broken derivation is caught rather than echoed back.
+const ENSEMBLE_ZEPHYR_SOC = "ae822fa0e5597xx0";
+
+// Ensemble E4 (Alif) part, fitted to the Ensemble E8 DK. Zephyr targets it as
+// an alternate SoC of the alif_e8_dk board. Hardcoded like ENSEMBLE_ZEPHYR_SOC.
+const ENSEMBLE_E4_SOC = "AE402FA0E5597LE0";
+const ENSEMBLE_E4_ZEPHYR_SOC = "ae402fa0e5597xx0";
+
+// Balletto B1 DK (Alif) target. Zephyr names B1 SoCs by the full part number.
+const BALLETTO_B1_BOARD = "DevKit-B1";
+const BALLETTO_B1_SOC = "AB1C1F4M51820PH0";
+
 // The BuildSystem options the manifest ships, in manifest order, and the one
 // the plugin drops on Windows (Make is not available in the Windows toolchain).
 const MANIFEST_BUILD_SYSTEMS = ["ninja", "make"];
@@ -391,6 +407,192 @@ describe("Zephyr project plugin - getProperties", () => {
         .filter((prop) => prop.condition)
         .map((prop) => prop.id);
       expect(conditionalIds).to.deep.equal(["EnableCoreDump"]);
+    });
+  });
+});
+
+describe("Zephyr project plugin - getProperties (Ensemble E8 DK)", () => {
+  // getZephyrBoardName's per-core suffix mapping (services/property-provider.ts
+  // getAlifCoreSuffix): every core declared for the Ensemble E8 DK in the
+  // manifest's supportedSocs.cores must be represented here, plus the
+  // "no dedicated target" default branch.
+  describe("getZephyrBoardName", () => {
+    it("appends /rtss_he for M55_HE", () => {
+      expect(
+        getZephyrBoardName(ENSEMBLE_BOARD, ENSEMBLE_SOC, undefined, "M55_HE"),
+      ).to.eq(`alif_e8_dk/${ENSEMBLE_ZEPHYR_SOC}/rtss_he`);
+    });
+
+    it("appends /rtss_hp for M55_HP", () => {
+      expect(
+        getZephyrBoardName(ENSEMBLE_BOARD, ENSEMBLE_SOC, undefined, "M55_HP"),
+      ).to.eq(`alif_e8_dk/${ENSEMBLE_ZEPHYR_SOC}/rtss_hp`);
+    });
+
+    it("appends no suffix for a core with no dedicated Zephyr board target", () => {
+      expect(
+        getZephyrBoardName(
+          ENSEMBLE_BOARD,
+          ENSEMBLE_SOC,
+          undefined,
+          "UNKNOWN_CORE",
+        ),
+      ).to.eq(`alif_e8_dk/${ENSEMBLE_ZEPHYR_SOC}`);
+    });
+
+    it("appends no suffix when coreId is omitted", () => {
+      expect(getZephyrBoardName(ENSEMBLE_BOARD, ENSEMBLE_SOC)).to.eq(
+        `alif_e8_dk/${ENSEMBLE_ZEPHYR_SOC}`,
+      );
+    });
+
+    it("is case-insensitive on the board name", () => {
+      expect(
+        getZephyrBoardName("DEVKIT-E8", ENSEMBLE_SOC, undefined, "M55_HE"),
+      ).to.eq(`alif_e8_dk/${ENSEMBLE_ZEPHYR_SOC}/rtss_he`);
+    });
+
+    it("returns an empty string for an unsupported board", () => {
+      expect(
+        getZephyrBoardName(
+          "some_other_board",
+          ENSEMBLE_SOC,
+          undefined,
+          "M55_HE",
+        ),
+      ).to.eq("");
+    });
+  });
+
+  describe("getProperties", () => {
+    function ensemblePropertiesFor(coreId: string): CfsPluginProperty[] {
+      const plugin = new ZephyrProjectPlugin(
+        loadPluginInfoSync(PROJECT_MANIFEST),
+      );
+      return plugin.getProperties("project", {
+        boardId: ENSEMBLE_BOARD,
+        soc: ENSEMBLE_SOC,
+        coreId,
+      });
+    }
+
+    it("derives the ZephyrBoardName default for M55_HP from board/soc/coreId context", () => {
+      const boardName = ensemblePropertiesFor("M55_HP").find(
+        (prop) => prop.id === "ZephyrBoardName",
+      )?.default;
+      expect(boardName).to.eq(`alif_e8_dk/${ENSEMBLE_ZEPHYR_SOC}/rtss_hp`);
+    });
+
+    it("restricts ZephyrVersion to the zephyr_alif fork's 4.1.0", () => {
+      const properties = ensemblePropertiesFor("M55_HE");
+      expect(zephyrVersionValues(properties)).to.deep.equal(["4.1.0"]);
+      expect(zephyrVersionProp(properties)?.default).to.eq("4.1.0");
+    });
+  });
+});
+
+describe("Zephyr project plugin - getProperties (Ensemble E4 on E8 DK)", () => {
+  describe("getZephyrBoardName", () => {
+    it("appends /rtss_he for M55_HE", () => {
+      expect(
+        getZephyrBoardName(
+          ENSEMBLE_BOARD,
+          ENSEMBLE_E4_SOC,
+          undefined,
+          "M55_HE",
+        ),
+      ).to.eq(`alif_e8_dk/${ENSEMBLE_E4_ZEPHYR_SOC}/rtss_he`);
+    });
+
+    it("appends /rtss_hp for M55_HP", () => {
+      expect(
+        getZephyrBoardName(
+          ENSEMBLE_BOARD,
+          ENSEMBLE_E4_SOC,
+          undefined,
+          "M55_HP",
+        ),
+      ).to.eq(`alif_e8_dk/${ENSEMBLE_E4_ZEPHYR_SOC}/rtss_hp`);
+    });
+  });
+
+  describe("getProperties", () => {
+    function ensembleE4PropertiesFor(coreId: string): CfsPluginProperty[] {
+      const plugin = new ZephyrProjectPlugin(
+        loadPluginInfoSync(PROJECT_MANIFEST),
+      );
+      return plugin.getProperties("project", {
+        boardId: ENSEMBLE_BOARD,
+        soc: ENSEMBLE_E4_SOC,
+        coreId,
+      });
+    }
+
+    it("derives the ZephyrBoardName default from board/soc/coreId context", () => {
+      const boardName = ensembleE4PropertiesFor("M55_HE").find(
+        (prop) => prop.id === "ZephyrBoardName",
+      )?.default;
+      expect(boardName).to.eq(`alif_e8_dk/${ENSEMBLE_E4_ZEPHYR_SOC}/rtss_he`);
+    });
+
+    it("restricts ZephyrVersion to the zephyr_alif fork's 4.1.0", () => {
+      const properties = ensembleE4PropertiesFor("M55_HP");
+      expect(zephyrVersionValues(properties)).to.deep.equal(["4.1.0"]);
+      expect(zephyrVersionProp(properties)?.default).to.eq("4.1.0");
+    });
+
+    it("omits EnableCoreDump", () => {
+      const ids = ensembleE4PropertiesFor("M55_HE").map((prop) => prop.id);
+      expect(ids).to.not.include("EnableCoreDump");
+    });
+  });
+});
+
+describe("Zephyr project plugin - getProperties (Balletto B1 DK)", () => {
+  describe("getZephyrBoardName", () => {
+    it("appends /rtss_he for M55_HE", () => {
+      expect(
+        getZephyrBoardName(
+          BALLETTO_B1_BOARD,
+          BALLETTO_B1_SOC,
+          undefined,
+          "M55_HE",
+        ),
+      ).to.eq(`alif_b1_dk/${BALLETTO_B1_SOC.toLowerCase()}/rtss_he`);
+    });
+
+    it("is case-insensitive on the board name", () => {
+      expect(
+        getZephyrBoardName("DEVKIT-B1", BALLETTO_B1_SOC, undefined, "M55_HE"),
+      ).to.eq(`alif_b1_dk/${BALLETTO_B1_SOC.toLowerCase()}/rtss_he`);
+    });
+  });
+
+  describe("getProperties", () => {
+    function ballettoProperties(): CfsPluginProperty[] {
+      const plugin = new ZephyrProjectPlugin(
+        loadPluginInfoSync(PROJECT_MANIFEST),
+      );
+      return plugin.getProperties("project", {
+        boardId: BALLETTO_B1_BOARD,
+        soc: BALLETTO_B1_SOC,
+        coreId: "M55_HE",
+      });
+    }
+
+    it("derives the ZephyrBoardName default from board/soc/coreId context", () => {
+      const boardName = ballettoProperties().find(
+        (prop) => prop.id === "ZephyrBoardName",
+      )?.default;
+      expect(boardName).to.eq(
+        `alif_b1_dk/${BALLETTO_B1_SOC.toLowerCase()}/rtss_he`,
+      );
+    });
+
+    it("restricts ZephyrVersion to the zephyr_alif fork's 4.1.0", () => {
+      const properties = ballettoProperties();
+      expect(zephyrVersionValues(properties)).to.deep.equal(["4.1.0"]);
+      expect(zephyrVersionProp(properties)?.default).to.eq("4.1.0");
     });
   });
 });

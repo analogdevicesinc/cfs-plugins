@@ -1,0 +1,57 @@
+{
+  "folders": [
+    {
+      "path": ".cfs"
+    },
+    {
+      "path": "linux"
+    }
+  ],
+  "settings": {
+    "cfs.configureWorkspace": "Yes",
+    "cfs.project.target": "<%= it.soc %>",
+    "terminal.integrated.defaultProfile.windows": "CFS Terminal",
+    "terminal.integrated.defaultProfile.osx": "CFS Terminal",
+    "terminal.integrated.defaultProfile.linux": "CFS Terminal"
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "List Linux images",
+        "type": "process",
+        "args": [
+          "-B",
+          "${workspaceFolder:linux}/scripts/list_linux_images.py",
+          "--cfs-cli",
+          "${config:cfs.sdk.path}/Utils/cfsutil/bin/cfs",
+          "--images-md",
+          "${workspaceFolder:linux}/IMAGES.md",
+          "--skip-if-exists"
+        ],
+        "windows": {
+          "command": "${config:cfs.sdk.path}/Tools/python/python.exe",
+          "options": {
+            "cwd": "${workspaceFolder:linux}"
+          }
+        },
+        "osx": {
+          "command": "${config:cfs.sdk.path}/Tools/python/bin/python",
+          "options": {
+            "cwd": "${workspaceFolder:linux}"
+          }
+        },
+        "linux": {
+          "command": "${config:cfs.sdk.path}/Tools/python/bin/python",
+          "options": {
+            "cwd": "${workspaceFolder:linux}"
+          }
+        },
+        "runOptions": {
+          "runOn": "folderOpen"
+        },
+        "problemMatcher": []
+      }
+    ]
+  }
+}

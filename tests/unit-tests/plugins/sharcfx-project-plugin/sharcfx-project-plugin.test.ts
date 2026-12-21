@@ -14,6 +14,7 @@
  */
 
 import { execFileSync } from "node:child_process";
+import assert from "node:assert/strict";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { expect } from "chai";
@@ -284,6 +285,40 @@ describe("Unit tests for the SHARC-FX Project Plugin", () => {
     expect(linuxPythonCmd).to.include("Tools/python/bin/python");
   });
 
+  // SC83x also exposes the M33 GDB server, so Cortex-Debug must reserve two ports; 2183x has no M33.
+  for (const { soc, board, numberOfProcessors } of [
+    { soc: "ADSP-SC835", board: "ADSPSC835W-EV-SOM", numberOfProcessors: 2 },
+    { soc: "ADSP-21834", board: "ADSP21835W-EV-SOM", numberOfProcessors: 1 },
+  ]) {
+    it(`Should generate SFX launch.json with numberOfProcessors ${String(numberOfProcessors)} for ${soc}`, async () => {
+      const project = { ...sfxProject, soc, board } as CfsProject;
+      const projectPath =
+        project.path +
+        "/" +
+        (project.platformConfig as { ProjectName: string }).ProjectName;
+      await workspacePlugin.generateWorkspace({
+        ...cfsWorkspace,
+        soc,
+        board,
+      } as CfsWorkspace);
+      await projectPlugin.generateProject(projectPath, project);
+
+      const launchJson = JSON.parse(
+        await fs.readFile(
+          joinPath(projectPath, ".vscode/launch.json"),
+          "utf-8",
+        ),
+      ) as {
+        configurations: { name: string; numberOfProcessors?: number }[];
+      };
+      const openOcdProcessorCounts = launchJson.configurations
+        .filter(({ name }) => name === "Debug with GDB and OpenOCD")
+        .map((config) => config.numberOfProcessors);
+
+      expect(openOcdProcessorCounts).to.deep.equal([numberOfProcessors]);
+    });
+  }
+
   it("Should generate SFX c_cpp_properties.json with multi-platform configurations", async () => {
     const projectPath =
       sfxProject.path +
@@ -513,6 +548,37 @@ describe("Unit tests for the SHARC-FX Project Plugin", () => {
     // Windows override
     expect(config.windows).to.exist;
     expect(config.windows.gdbPath).to.include("arm-none-eabi-gdb.exe");
+  });
+
+  it("Should enable semihosting in the generated M33 launch.json", async () => {
+    const projectPath = joinPath(
+      m33Project.path,
+      (m33Project.platformConfig as { ProjectName: string }).ProjectName,
+    );
+    await workspacePlugin.generateWorkspace(cfsWorkspace);
+    await projectPlugin.generateProject(projectPath, m33Project);
+
+    const launchJson = JSON.parse(
+      await fs.readFile(joinPath(projectPath, ".vscode/launch.json"), "utf-8"),
+    ) as {
+      configurations: {
+        name: string;
+        postAttachCommands: string[];
+      }[];
+    };
+    const armConfig = launchJson.configurations.find(
+      (config: { name: string }) =>
+        config.name === "Debug with GDB and OpenOCD (ARM Embedded)",
+    );
+
+    assert.ok(armConfig, "M33 OpenOCD launch configuration should exist");
+    assert.ok(
+      [
+        "monitor arm semihosting enable",
+        "monitor arm semihosting_fileio enable",
+      ].every((command) => armConfig.postAttachCommands.includes(command)),
+      "M33 OpenOCD launch should enable semihosting and file I/O",
+    );
   });
 
   it("Should generate inline PowerShell tailing for a manual M33 project", async () => {
@@ -1860,7 +1926,7 @@ describe("Unit tests for the SHARC-FX Project Plugin", () => {
         // its content on usesAIBackend("tflm"). Inject a real AIModels
         // entry targeting this core so aimodels.mk is guaranteed to contain
         // a TFLM path assignment.
-        (cfsProject as ConfiguredProject & { AIModels: unknown[] }).AIModels =
+        (cfsProject as unknown as { AIModels: unknown[] }).AIModels =
           buildTflmAiModels(coreId);
 
         const socDataModel = JSON.parse(
@@ -2008,7 +2074,7 @@ describe("Unit tests for the SHARC-FX Project Plugin", () => {
         }
 
         // aimodels.mk only emits TFLM content when the project declares a TFLM model.
-        (cfsProject as ConfiguredProject & { AIModels: unknown[] }).AIModels =
+        (cfsProject as unknown as { AIModels: unknown[] }).AIModels =
           buildTflmAiModels(coreId);
 
         const socDataModel = JSON.parse(
@@ -2208,10 +2274,12 @@ describe("Unit tests for the SHARC-FX Project Plugin", () => {
       await projectPlugin.generateProject(projectPath, project);
 
       const cfsConfig = await readGeneratedCfsConfig(workspaceForCodeGen);
-      const configuredProject = findProjectByCore(
-        cfsConfig,
-        coreId,
-      ) as ConfiguredProject & { Peripherals?: PeripheralAllocation[] };
+      const configuredProject = findProjectByCore(cfsConfig, coreId) as Omit<
+        ConfiguredProject,
+        "Peripherals"
+      > & {
+        Peripherals?: PeripheralAllocation[];
+      };
       configuredProject.Peripherals = peripherals;
 
       const socDataModel = JSON.parse(
@@ -2471,6 +2539,44 @@ describe("Unit tests for the SHARC-FX Project Plugin", () => {
         "LINK_INPUT_FILE = $(BUILD_DIR)/input-file.txt",
       );
       expect(makefileContent).to.include("$(Q)$(LD) @$(LINK_INPUT_FILE)");
+    });
+
+    it("Should generate FX EMDMA header at services/dma/ path (regression test)", async () => {
+      // Regression test: verify FX core EMDMA config header is generated at
+      // include/ssdd/services/dma/ (where toolchain driver sources #include it)
+      // and not at the old include/ssdd/services/mdma/ path.
+      const { projectPath } = await generateSsddProject("FX", [
+        {
+          Name: "EMDMA0",
+          Signals: [],
+          Config: {
+            MSIZE_AUTO: "FALSE",
+          },
+        },
+      ]);
+
+      const correctPath = joinPath(
+        projectPath,
+        "include/ssdd/services/dma/adi_mdma_config_SC8xx.h",
+      );
+      const incorrectPath = joinPath(
+        projectPath,
+        "include/ssdd/services/mdma/adi_mdma_config_SC8xx.h",
+      );
+
+      expect(await fileExists(correctPath)).to.equal(
+        true,
+        "EMDMA config should be at include/ssdd/services/dma/ for FX core",
+      );
+      expect(await fileExists(incorrectPath)).to.equal(
+        false,
+        "EMDMA config should NOT be at the old include/ssdd/services/mdma/ path",
+      );
+
+      const emdmaHeaderContent = await fs.readFile(correctPath, "utf-8");
+      expect(emdmaHeaderContent).to.match(
+        /^#define ADI_MDMA_CFG_MSIZE_AUTO[ \t]+\(0u\)$/m,
+      );
     });
   });
 });

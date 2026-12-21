@@ -2,7 +2,7 @@
   "pluginName": "SHARC-FX Single Core with TFLM Profiling",
   "pluginDescription": "SHARC-FX (core 1) and TensorFlow Lite Micro Profiling",
   "pluginId": "com.analog.sharcfx.tflm.prof",
-  "pluginVersion": "1.0.0",
+  "pluginVersion": "1.1.0",
   "schemaVersion": "1.2.0",
   "author": "Analog Devices, Inc.",
   "firmwarePlatform": "SHARC-FX",

@@ -43,6 +43,11 @@ const WORKSPACE_NAME = "test-workspace";
 // Real MAX32690 WLP SoC data model (checked in) for code-generation tests.
 const SOC_DATA_MODEL_WLP = "tests/unit-tests/soc/max32690-wlp.json";
 
+// Real MAX32657 WLP SoC data model (checked in). MAX32657 is the only checked-in
+// part that places RAM partitions under a reserved-memory node, so it exercises
+// the reserved-memory /delete-node/ branch in project.overlay.eta.
+const SOC_DATA_MODEL_MAX32657 = "tests/unit-tests/soc/max32657-wlp.json";
+
 /** Build a fresh Zephyr mock system config for `generateCode`. */
 function buildMockCfsConfig(): CfsConfig {
   return {
@@ -187,9 +192,10 @@ describe("Zephyr project plugin - generateCode", () => {
       "boards/apard32690_max32690_m4.overlay",
     ];
 
-    const projectName =
+    const projectName = String(
       cfsConfig.Projects.find((project) => project.ProjectId === "CM4")
-        ?.PlatformConfig.ProjectName ?? "";
+        ?.PlatformConfig.ProjectName ?? "",
+    );
 
     for (const file of expectedFiles) {
       const filePath = joinPath(codeGenBasePath, projectName, file);
@@ -690,6 +696,79 @@ describe("Zephyr project plugin - generateCode", () => {
       );
     });
 
+    for (const [accelerator, symbol] of [
+      ["NPU_HE", "CONFIG_ARM_ETHOS_U55_128"],
+      ["NPU_HP", "CONFIG_ARM_ETHOS_U55_256"],
+      ["NPU_HG", "CONFIG_ARM_ETHOS_U85_256"],
+    ]) {
+      it(`sets ${symbol} in board.conf for an executorch model on ${accelerator}`, async () => {
+        const config = buildMockCfsConfig();
+        config.Projects[0].AIModels = [
+          {
+            Name: "test-model",
+            Enabled: true,
+            Files: {},
+            OutDir: "models",
+            Target: { Core: "CM4", Accelerator: accelerator },
+            Backend: { Name: "executorch" },
+          },
+        ];
+
+        await generateFor(config);
+        const content = await fs.readFile(
+          generatedPath("boards/apard32690_max32690_m4.conf"),
+          "utf-8",
+        );
+
+        expect(content).to.include(`${symbol}=y`);
+        expect(content.match(/CONFIG_ARM_ETHOS_U\d+_\d+=y/g)).to.have.length(1);
+      });
+    }
+
+    it("sets the Ethos-U variant in board.conf for a vela model", async () => {
+      const config = buildMockCfsConfig();
+      config.Projects[0].AIModels = [
+        {
+          Name: "test-model",
+          Enabled: true,
+          Files: {},
+          OutDir: "models",
+          Target: { Core: "CM4", Accelerator: "NPU_HE" },
+          Backend: { Name: "vela" },
+        },
+      ];
+
+      await generateFor(config);
+      const content = await fs.readFile(
+        generatedPath("boards/apard32690_max32690_m4.conf"),
+        "utf-8",
+      );
+
+      expect(content).to.include("CONFIG_ARM_ETHOS_U55_128=y");
+    });
+
+    it("sets no Ethos-U variant in board.conf for a tflm model", async () => {
+      const config = buildMockCfsConfig();
+      config.Projects[0].AIModels = [
+        {
+          Name: "test-model",
+          Enabled: true,
+          Files: {},
+          OutDir: "models",
+          Target: { Core: "CM4", Accelerator: "NPU_HE" },
+          Backend: { Name: "tflm" },
+        },
+      ];
+
+      await generateFor(config);
+      const content = await fs.readFile(
+        generatedPath("boards/apard32690_max32690_m4.conf"),
+        "utf-8",
+      );
+
+      expect(content).to.not.match(/CONFIG_ARM_ETHOS_U\d+_\d+/);
+    });
+
     it("omits src/dfg_config.h when the system config declares no DFG streams", async () => {
       const filesGenerated = await generateFor(buildMockCfsConfig());
 
@@ -711,5 +790,125 @@ describe("Zephyr project plugin - generateCode", () => {
     // positive branch stays deferred until such a model is available; forcing a
     // synthetic MAX32690+DFG model here would test a combination that cannot
     // occur. The omitted branch above is covered now.
+  });
+
+  describe("removes reserved-memory partitions before redefining them (MAX32657 CM33)", () => {
+    // MAX32657 is the only checked-in part whose RAM partitions live under a
+    // reserved-memory node. When the base board devicetree already labels a
+    // reserved-memory node with the partition's name, project.overlay.eta must
+    // /delete-node/ it first so the generated partition can redefine it
+    // (CFSIO-27324). The partition under test is `secure_ram`, mapped to the
+    // sysram0 RAM region at 0x20000000.
+    const RESERVED_PARTITION = "secure_ram";
+    const RAM_START_ADDRESS = "0x20001000";
+    const PROJECT_NAME = "m33";
+    const OVERLAY_RELATIVE = "boards/max32657evkit_max32657.overlay";
+
+    // Generate the MAX32657 (CM33) overlay for a single RAM partition named
+    // `secure_ram`, optionally injecting a board devicetree (boardDts). The
+    // boardDts drives the reserved-memory /delete-node/ branch without needing a
+    // real Zephyr tree.
+    async function generateMax32657Overlay(
+      boardDts?: Record<string, unknown>,
+    ): Promise<string> {
+      const socData = JSON.parse(
+        await fs.readFile(path.resolve(SOC_DATA_MODEL_MAX32657), "utf-8"),
+      ) as CfsSocDataModel;
+
+      const config: CfsConfig = {
+        ...buildMockCfsConfig(),
+        Soc: "MAX32657",
+        Package: "WLP",
+        BoardName: "EvKit_V1",
+        Projects: [
+          {
+            CoreId: "CM33",
+            ProjectId: "CM33",
+            PluginId: "string",
+            PluginVersion: "string",
+            FirmwarePlatform: "zephyr",
+            ExternallyManaged: false,
+            Partitions: [
+              {
+                Name: RESERVED_PARTITION,
+                StartAddress: RAM_START_ADDRESS,
+                Size: 61440,
+                IsOwner: true,
+                Access: "R/W",
+                Config: {},
+              },
+            ],
+            PlatformConfig: {
+              ProjectName: PROJECT_NAME,
+              ZephyrVersion: "4.4.0",
+              ZephyrBoardName: "max32657evkit/max32657",
+            },
+            Peripherals: [],
+          },
+        ],
+      };
+
+      const codeGenData: CfsCodeGenerationContext = {
+        cfsconfig: config,
+        datamodel: socData,
+        projectId: "CM33",
+        coreId: "CM33",
+        ...(boardDts ? { boardDts } : {}),
+      };
+
+      await projectPlugin.generateCode(codeGenData, codeGenBasePath);
+
+      const overlayPath = joinPath(
+        codeGenBasePath,
+        PROJECT_NAME,
+        OVERLAY_RELATIVE,
+      );
+      return fs.readFile(overlayPath, "utf-8");
+    }
+
+    it("deletes the reserved-memory node when the board devicetree labels it", async () => {
+      // The board devicetree labels a reserved-memory node `secure_ram`, so the
+      // overlay must delete it before redefining the partition.
+      const overlay = await generateMax32657Overlay({
+        "reserved-memory": {
+          "partition@20000000": { nodeLabels: [RESERVED_PARTITION] },
+        },
+      });
+
+      expect(overlay).to.include(
+        `/delete-node/ &${RESERVED_PARTITION};`,
+        "Overlay should delete the board-defined secure_ram reserved-memory node",
+      );
+      // The partition is still redefined under reserved-memory after deletion.
+      expect(overlay).to.match(
+        new RegExp(`${RESERVED_PARTITION}:\\s`),
+        "Overlay should redefine the secure_ram partition after deleting it",
+      );
+    });
+
+    it("does not delete the reserved-memory node when the board devicetree does not label it", async () => {
+      // A reserved-memory node labelled something else must not trigger a
+      // deletion of the project's secure_ram partition.
+      const overlay = await generateMax32657Overlay({
+        "reserved-memory": {
+          "partition@20000000": { nodeLabels: ["other_ram"] },
+        },
+      });
+
+      expect(overlay).to.not.include(
+        `/delete-node/ &${RESERVED_PARTITION};`,
+        "Overlay should not delete a reserved-memory node the board does not label",
+      );
+    });
+
+    it("does not delete the reserved-memory node absent a board devicetree", async () => {
+      // With no boardDts, there is no reserved-memory node to delete.
+      const overlay = await generateMax32657Overlay();
+
+      expect(overlay).to.not.include(
+        `/delete-node/ &${RESERVED_PARTITION};`,
+        "Overlay should not delete reserved-memory nodes absent a board devicetree",
+      );
+    });
   });
 });

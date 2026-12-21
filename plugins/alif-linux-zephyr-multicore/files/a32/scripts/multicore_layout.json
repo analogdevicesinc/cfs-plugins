@@ -1,0 +1,20 @@
+{
+  "mram_base": "0x80000000",
+  "mram_size": "0x580000",
+  "cores": {
+    "HP": {
+      "atoc_key": "HP_APP",
+      "cpu_id": "M55_HP",
+      "staged_name": "zephyr-hp.bin",
+      "flash_load_offset": "0x460000",
+      "flash_load_size": "0x60000"
+    },
+    "HE": {
+      "atoc_key": "HE_APP",
+      "cpu_id": "M55_HE",
+      "staged_name": "zephyr-he.bin",
+      "flash_load_offset": "0x4C0000",
+      "flash_load_size": "0xB0000"
+    }
+  }
+}

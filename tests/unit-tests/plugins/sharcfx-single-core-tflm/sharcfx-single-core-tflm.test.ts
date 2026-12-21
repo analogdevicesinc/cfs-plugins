@@ -66,7 +66,7 @@ runWorkspacePluginSuite(pluginInfo, {
     "sfx/.vscode/gen-xt-substitute-path.sh",
     "sfx/Makefile",
     "sfx/README.md",
-    "sfx/hello_world_f32.tflite",
+    "sfx/hello_world_i8.tflite",
     "sfx/project.mk",
     "sfx/src/adi_micro_time.cpp",
     "sfx/src/linker/specs",

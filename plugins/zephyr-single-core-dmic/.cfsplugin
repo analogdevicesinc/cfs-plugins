@@ -1,0 +1,125 @@
+{
+  "pluginName": "Zephyr Single Core DMIC",
+  "pluginDescription": "Determine the direction of a sound using DMIC microphones",
+  "pluginId": "com.analog.zephyr.workspace.dmic",
+  "pluginVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
+  "author": "Analog Devices, Inc.",
+  "firmwarePlatform": "zephyr",
+  "supportedSocs": [
+    {
+      "name": "AE822FA0E5597LS0",
+      "board": "DevKit-E8",
+      "package": "FBGA"
+    }
+  ],
+  "features": {
+    "workspace": {
+      "files": [
+        {
+          "src": "files/src/main.c",
+          "dst": "cm55_he/src/main.c"
+        },
+        {
+          "src": "files/CMakeLists.txt",
+          "dst": "cm55_he/CMakeLists.txt"
+        },
+        {
+          "src": "files/boards/alif_e8_dk_ae822fa0e5597xx0_rtss_he.overlay",
+          "dst": "cm55_he/boards/alif_e8_dk_ae822fa0e5597xx0_rtss_he.overlay"
+        },
+        {
+          "src": "files/.vscode/c_cpp_properties.json",
+          "dst": "cm55_he/.vscode/c_cpp_properties.json"
+        },
+        {
+          "src": "files/README.rst",
+          "dst": "cm55_he/README.rst"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/fault-analyzer.json",
+          "dst": ".cfs/gdb_toolbox/configs/fault-analyzer.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/memory-dump.json",
+          "dst": ".cfs/gdb_toolbox/configs/memory-dump.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/register-dump.json",
+          "dst": ".cfs/gdb_toolbox/configs/register-dump.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/thread-analyzer.json",
+          "dst": ".cfs/gdb_toolbox/configs/thread-analyzer.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/crash-cause-zephyr.json",
+          "dst": ".cfs/gdb_toolbox/configs/crash-cause-zephyr.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/heap-analyzer.json",
+          "dst": ".cfs/gdb_toolbox/configs/heap-analyzer.json"
+        },
+        {
+          "src": "files/gdb_toolbox/gdb/fault-analyzer-arm.gdb",
+          "dst": ".cfs/gdb_toolbox/gdb/fault-analyzer-arm.gdb"
+        },
+        {
+          "src": "files/gdb_toolbox/gdb/thread-analyzer.gdb",
+          "dst": ".cfs/gdb_toolbox/gdb/thread-analyzer.gdb"
+        },
+        {
+          "src": "files/gdb_toolbox/gdb/crash-cause-zephyr.gdb",
+          "dst": ".cfs/gdb_toolbox/gdb/crash-cause-zephyr.gdb"
+        },
+        {
+          "src": "files/gdb_toolbox/gdb/heap-analyzer.gdb",
+          "dst": ".cfs/gdb_toolbox/gdb/heap-analyzer.gdb"
+        },
+        {
+          "src": "files/third_party_licenses/Alif-Semiconductor-Software-License-Agreement.txt",
+          "dst": "cm55_he/Alif-Semiconductor-Software-License-Agreement.txt"
+        },
+        {
+          "src": "files/.cfsdependencies",
+          "dst": ".cfs/"
+        },
+        {
+          "src": "files/alif/scripts/configure_setools.py",
+          "dst": "cm55_he/scripts/configure_setools.py"
+        },
+        {
+          "src": "files/alif/Kconfig",
+          "dst": "cm55_he/",
+          "condition": "${context.soc.toLowerCase().startsWith('ae8') || context.soc.toLowerCase().startsWith('ab1')}"
+        }
+      ],
+      "templates": [
+        {
+          "src": "templates/.cfsconfig.eta",
+          "dst": ".cfs/${context.soc.toLowerCase()}-${context.package.toLowerCase()}.cfsconfig"
+        },
+        {
+          "src": "templates/workspace-name.code-workspace.eta",
+          "dst": "${context.workspaceName}.code-workspace"
+        },
+        {
+          "src": "templates/prj.conf.eta",
+          "dst": "cm55_he/prj.conf"
+        },
+        {
+          "src": "templates/.vscode/settings.json.eta",
+          "dst": "cm55_he/.vscode/settings.json"
+        },
+        {
+          "src": "templates/.vscode/launch.json.eta",
+          "dst": "cm55_he/.vscode/launch.json"
+        },
+        {
+          "src": "templates/.vscode/cfs.tasks.json.eta",
+          "dst": "cm55_he/.vscode/cfs.tasks.json"
+        }
+      ]
+    }
+  }
+}

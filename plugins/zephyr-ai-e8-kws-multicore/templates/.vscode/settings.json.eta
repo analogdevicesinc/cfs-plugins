@@ -1,0 +1,20 @@
+<%~ include("@normalizeSoc", it) %>
+<% const core = it.relativeFilePath.includes("cm55_hp") ? "HP" : "HE"; %>
+<%/* The AE402 (E4) runs as an emulated part on the E8 DK, so it uses its own
+Zephyr board variant and J-Link device but the same DK board. */%>
+<% const socVariant = ({
+  AE822FA0E5597LS0: { board: "ae822fa0e5597xx0", jlink: "AE822FA0E5597" },
+  AE402FA0E5597LE0: { board: "ae402fa0e5597xx0", jlink: "AE402FA0E5597" },
+})[it.soc.toUpperCase()]; %>
+{
+  "cfs.configureWorkspace": "Yes",
+  "cfs.project.board": "alif_e8_dk/<%= socVariant.board %>/rtss_<%= core.toLowerCase() %>",
+  "cfs.programFile": "${workspaceFolder}/build/zephyr/zephyr.elf",
+  "cfs.debugPath": "${workspaceFolder}/build/zephyr",
+  "cfs.cmsis.svdFile": "${command:cfs.tool.path.zephyr}/tools/alif_ensemble-cmsis-dfp/Debug/SVD/<%= it.soc.toUpperCase() %>_CM55_<%= core %>_View.svd",
+  "cfs.cmsis.pack": "None",
+  "cfs.project.target": "<%= it.projectInflectionPoint(it.soc) %>",
+  "cfs.jlink.device": "<%= socVariant.jlink %>_<%= core %>",
+  "cfs.project.toolchain.id": "arm.zephyr.eabi.toolchain",
+  "cfs.project.firmwarePlatform": "Zephyr"
+}

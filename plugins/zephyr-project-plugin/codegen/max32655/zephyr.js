@@ -117,7 +117,7 @@ if (it.cfsconfig.Package.toUpperCase() === "CTBGA") {
         { name: "external-pullup", type: "int", control: "EXTERNAL_PULL_UP", cfg_default: "2",
           value: x => (x === "TRUE" ? (getAssignedPeripheral("OWM").Config?.EXT_PULL_UP_MODE === "ACTIVE_LOW" ? "1" : "0") : "2")
         },
-        { name: "long-line-mode", type: "boolean", control: "LONG_LINE_MODE", cfg_default: false,
+        { name: "long-line-mode", type: "boolean", control: "LONG_LINE_MODE", cfg_default: "SHORT",
           value: x => (x === "LONG")
         }
       ]
@@ -334,7 +334,7 @@ if (it.cfsconfig.Package.toUpperCase() === "CTBGA") {
         { name: "external-pullup", type: "int", control: "EXTERNAL_PULL_UP", cfg_default: "2",
           value: x => (x === "TRUE" ? (getAssignedPeripheral("OWM").Config?.EXT_PULL_UP_MODE === "ACTIVE_LOW" ? "1" : "0") : "2")
         },
-        { name: "long-line-mode", type: "boolean", control: "LONG_LINE_MODE", cfg_default: false,
+        { name: "long-line-mode", type: "boolean", control: "LONG_LINE_MODE", cfg_default: "SHORT",
           value: x => (x === "LONG")
         }
       ]

@@ -1,0 +1,201 @@
+<%~ include("@normalizeSoc", it) %>
+<%/* The AE402 (E4) only exists as an emulated part on the E8 DK. SES skips an
+ATOC whose part number differs from the AE822 silicon, so the SE tools are
+always configured for AE822, and for the E4 the flash runner's device must be
+overridden to match the tools or it silently skips flashing. */%>
+<% const emulatedE4 = it.soc.toUpperCase() === "AE402FA0E5597LE0"; %>
+<% const sePart = emulatedE4 ? "AE822FA0E5597LS0" : it.soc.toUpperCase(); %>
+<% const heBoard = emulatedE4 ? "alif_e8_dk/ae402fa0e5597xx0/rtss_he" : "alif_e8_dk/ae822fa0e5597xx0/rtss_he"; %>
+<% const flashArgs = emulatedE4 ? " --device=AE822FA0E5597_HP" : ""; %>
+<%/* Matches the background GDB servers that "flash & run" tasks leave on RTT
+ports 19021 and 19022, but not a debug session's own server. The prepare task
+stops them so that the server started next, by "Flash & Run" or by a debug
+session, gets its port and the RTT output. */%>
+<% const backgroundServers = "-device [^ ]+ -if SWD -nohalt -nogui( -rtttelnetport 19021| -port 2341 -swoport 2342 -telnetport 2343 -rtttelnetport 19022)"; %>
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build",
+      "id": "build",
+      "type": "shell",
+      "command": "west build -b ${config:cfs.project.board}",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": [
+        "$gcc"
+      ]
+    },
+    {
+      "label": "pristine build",
+      "id": "pristine build",
+      "type": "shell",
+      "command": "west build -b ${config:cfs.project.board} --pristine=always",
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      },
+      "problemMatcher": [
+        "$gcc"
+      ]
+    },
+    {
+      "label": "clean",
+      "id": "clean",
+      "type": "shell",
+      "windows": {
+        "command": "if exist build rmdir /s /q build"
+      },
+      "osx": {
+        "command": "rm -rf build"
+      },
+      "linux": {
+        "command": "rm -rf build"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Flash & Run Multi-core (Jlink)",
+      "id": "multi-core-flash",
+      "type": "shell",
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      },
+      "dependsOn": ["Prepare Multi-core Debug (Jlink)"],
+      "problemMatcher": [],
+      "windows": {
+        "command": "powershell -NoProfile -Command \"Start-Process '${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCL.exe' '-device ${config:cfs.jlink.device} -if SWD -nohalt -nogui -rtttelnetport 19021' -WindowStyle Hidden\""
+      },
+      "osx": {
+        "command": "(nohup \"${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe\" -device ${config:cfs.jlink.device} -if SWD -nohalt -nogui -rtttelnetport 19021 >/dev/null 2>&1 &)"
+      },
+      "linux": {
+        "command": "(nohup \"${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe\" -device ${config:cfs.jlink.device} -if SWD -nohalt -nogui -rtttelnetport 19021 >/dev/null 2>&1 &)"
+      }
+    },
+    {
+      "label": "Prepare Multi-core Debug (Jlink)",
+      "id": "multi-core-debug-prepare",
+      "type": "shell",
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      },
+      "problemMatcher": [],
+      "windows": {
+        "command": "west build -b ${config:cfs.project.board} && west build -d ..\\cm55_he\\build -b <%= heBoard %> ..\\cm55_he && powershell -NoProfile -Command \"Get-CimInstance Win32_Process | Where-Object Name -EQ 'JLinkGDBServerCL.exe' | Where-Object CommandLine -Match '<%~ backgroundServers %>' | Invoke-CimMethod -MethodName Terminate | Out-Null; Start-Sleep 1\" && python \"${workspaceFolder}/scripts/configure_setools.py\" <%= sePart %> && west flash<%= flashArgs %> --he-bin ..\\cm55_he\\build\\zephyr\\zephyr_he.bin --he-mram-boot 1",
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "PYTHONHOME": "",
+            "PYTHONPATH": "",
+            "PATH": "${cfs:tool.path.alif.setools}/bin;${cfs:tool.path.zephyr}/bin;${cfs:tool.path.arm.zephyr.eabi.toolchain}/arm-zephyr-eabi/bin;${config:cfs.sdk.path}/Utils/cfsutil/bin;${config:cfs.sdk.path}/Tools/cmake/bin;${config:cfs.sdk.path}/Tools/dtc/bin;${config:cfs.sdk.path}/Tools/git/cmd;${config:cfs.sdk.path}/Tools/git/bin;${config:cfs.sdk.path}/Tools/git/usr/bin;${config:cfs.sdk.path}/Tools/python;${config:cfs.sdk.path}/Tools/python/bin;${config:cfs.sdk.path}/Tools/python/Scripts;${config:cfs.sdk.path};${env:PATH}",
+            "PYTHON_CMD": "none",
+            "CMAKE_PREFIX_PATH": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_SDK_INSTALL_DIR": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_BASE": "${cfs:tool.path.zephyr}/zephyr",
+            "ALIF_SE_TOOLS_DIR": "${cfs:tool.path.alif.setools}"
+          }
+        }
+      },
+      "osx": {
+        "command": "west build -b ${config:cfs.project.board} && west build -d ../cm55_he/build -b <%= heBoard %> ../cm55_he && (pkill -f '[J]LinkGDBServerCLExe <%~ backgroundServers %>'; sleep 1; true) && python3 \"${workspaceFolder}/scripts/configure_setools.py\" <%= sePart %> && west flash<%= flashArgs %> --he-bin ../cm55_he/build/zephyr/zephyr_he.bin --he-mram-boot 1",
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "PYTHONHOME": "",
+            "PYTHONPATH": "",
+            "PATH": "${cfs:tool.path.alif.setools}/bin:${cfs:tool.path.zephyr}/bin:${cfs:tool.path.arm.zephyr.eabi.toolchain}/arm-zephyr-eabi/bin:${config:cfs.sdk.path}/Utils/cfsutil/bin:${config:cfs.sdk.path}/Tools/cmake/bin:${config:cfs.sdk.path}/Tools/dtc/bin:${config:cfs.sdk.path}/Tools/git/cmd:${config:cfs.sdk.path}/Tools/git/bin:${config:cfs.sdk.path}/Tools/git/usr/bin:${config:cfs.sdk.path}/Tools/python/bin:${config:cfs.sdk.path}:${env:PATH}",
+            "PYTHON_CMD": "none",
+            "CMAKE_PREFIX_PATH": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_SDK_INSTALL_DIR": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_BASE": "${cfs:tool.path.zephyr}/zephyr",
+            "ALIF_SE_TOOLS_DIR": "${cfs:tool.path.alif.setools}"
+          }
+        }
+      },
+      "linux": {
+        "command": "west build -b ${config:cfs.project.board} && west build -d ../cm55_he/build -b <%= heBoard %> ../cm55_he && (pkill -f '[J]LinkGDBServerCLExe <%~ backgroundServers %>'; sleep 1; true) && python3 \"${workspaceFolder}/scripts/configure_setools.py\" <%= sePart %> && west flash<%= flashArgs %> --he-bin ../cm55_he/build/zephyr/zephyr_he.bin --he-mram-boot 1",
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "PYTHONHOME": "",
+            "PYTHONPATH": "",
+            "PATH": "${cfs:tool.path.alif.setools}/bin:${cfs:tool.path.zephyr}/bin:${cfs:tool.path.arm.zephyr.eabi.toolchain}/arm-zephyr-eabi/bin:${config:cfs.sdk.path}/Utils/cfsutil/bin:${config:cfs.sdk.path}/Tools/cmake/bin:${config:cfs.sdk.path}/Tools/dtc/bin:${config:cfs.sdk.path}/Tools/git/cmd:${config:cfs.sdk.path}/Tools/git/bin:${config:cfs.sdk.path}/Tools/git/usr/bin:${config:cfs.sdk.path}/Tools/python/bin:${config:cfs.sdk.path}:${env:PATH}",
+            "PYTHON_CMD": "none",
+            "CMAKE_PREFIX_PATH": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_SDK_INSTALL_DIR": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_BASE": "${cfs:tool.path.zephyr}/zephyr",
+            "ALIF_SE_TOOLS_DIR": "${cfs:tool.path.alif.setools}"
+          }
+        }
+      }
+    },
+    {
+      "label": "erase",
+      "id": "erase-mram",
+      "type": "shell",
+      "windows": {
+        "command": "python \"${workspaceFolder}/scripts/configure_setools.py\" <%= sePart %> --erase",
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "PYTHONHOME": "",
+            "PYTHONPATH": "",
+            "PATH": "${config:cfs.sdk.path}/Tools/python;${config:cfs.sdk.path}/Tools/git/usr/bin;${config:cfs.sdk.path};${env:PATH}",
+            "PYTHON_CMD": "none",
+            "CMAKE_PREFIX_PATH": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_SDK_INSTALL_DIR": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_BASE": "${cfs:tool.path.zephyr}/zephyr",
+            "ALIF_SE_TOOLS_DIR": "${cfs:tool.path.alif.setools}"
+          }
+        }
+      },
+      "osx": {
+        "command": "python3 \"${workspaceFolder}/scripts/configure_setools.py\" <%= sePart %> --erase",
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "PYTHONHOME": "",
+            "PYTHONPATH": "",
+            "PATH": "${config:cfs.sdk.path}/Tools/python/bin:${config:cfs.sdk.path}/Tools/git/usr/bin:${config:cfs.sdk.path}:${env:PATH}",
+            "PYTHON_CMD": "none",
+            "CMAKE_PREFIX_PATH": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_SDK_INSTALL_DIR": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_BASE": "${cfs:tool.path.zephyr}/zephyr",
+            "ALIF_SE_TOOLS_DIR": "${cfs:tool.path.alif.setools}"
+          }
+        }
+      },
+      "linux": {
+        "command": "python3 \"${workspaceFolder}/scripts/configure_setools.py\" <%= sePart %> --erase",
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "PYTHONHOME": "",
+            "PYTHONPATH": "",
+            "PATH": "${config:cfs.sdk.path}/Tools/python/bin:${config:cfs.sdk.path}/Tools/git/usr/bin:${config:cfs.sdk.path}:${env:PATH}",
+            "PYTHON_CMD": "none",
+            "CMAKE_PREFIX_PATH": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_SDK_INSTALL_DIR": "${cfs:tool.path.arm.zephyr.eabi.toolchain}",
+            "ZEPHYR_BASE": "${cfs:tool.path.zephyr}/zephyr",
+            "ALIF_SE_TOOLS_DIR": "${cfs:tool.path.alif.setools}"
+          }
+        }
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      },
+      "problemMatcher": [],
+      "dependsOn": []
+    }
+  ]
+}

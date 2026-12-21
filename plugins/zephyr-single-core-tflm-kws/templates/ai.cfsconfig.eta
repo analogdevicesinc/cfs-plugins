@@ -1,0 +1,18 @@
+"AIModels": [
+  {
+    "Name": "model",
+    "Files": {
+      "Model": "./CM55_HE/model.tflite",
+      "Dataset": "./CM55_HE/dataset.bin"
+    },
+    "Target": {
+      "Core": "M55_HE",
+      "Accelerator": "NPU_HE"
+    },
+    "Backend": {
+      "Name": "vela",
+      "Extensions": {}
+    },
+    "Enabled": true
+  }
+]

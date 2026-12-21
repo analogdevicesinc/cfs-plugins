@@ -1,0 +1,161 @@
+{
+  "pluginName": "Zephyr Multicore IPC (MHU)",
+  "pluginDescription": "Multicore Zephyr inter-processor messaging over Arm MHU between the Cortex-M55 HE and HP cores.",
+  "pluginId": "com.analog.zephyr.workspace.ipc.mhu",
+  "pluginVersion": "1.1.0",
+  "schemaVersion": "1.2.0",
+  "author": "Analog Devices, Inc.",
+  "firmwarePlatform": "zephyr",
+  "supportedSocs": [
+    {
+      "name": "AE822FA0E5597LS0",
+      "board": "DevKit-E8",
+      "package": "FBGA"
+    },
+    {
+      "name": "AE402FA0E5597LE0",
+      "board": "DevKit-E8",
+      "package": "FBGA"
+    }
+  ],
+  "features": {
+    "workspace": {
+      "files": [
+        {
+          "src": "files/cm55_he/src/main.c",
+          "dst": "cm55_he/src/main.c"
+        },
+        {
+          "src": "files/CMakeLists.txt",
+          "dst": "cm55_he/CMakeLists.txt"
+        },
+        {
+          "src": "files/Kconfig",
+          "dst": "cm55_he/"
+        },
+        {
+          "src": "files/Kconfig",
+          "dst": "cm55_hp/"
+        },
+        {
+          "src": "files/.vscode/c_cpp_properties.json",
+          "dst": "cm55_he/.vscode/c_cpp_properties.json"
+        },
+        {
+          "src": "files/README.rst",
+          "dst": "cm55_he/README.rst"
+        },
+        {
+          "src": "files/cm55_hp/src/main.c",
+          "dst": "cm55_hp/src/main.c"
+        },
+        {
+          "src": "files/CMakeLists.txt",
+          "dst": "cm55_hp/CMakeLists.txt"
+        },
+        {
+          "src": "files/.vscode/c_cpp_properties.json",
+          "dst": "cm55_hp/.vscode/c_cpp_properties.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/fault-analyzer.json",
+          "dst": ".cfs/gdb_toolbox/configs/fault-analyzer.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/memory-dump.json",
+          "dst": ".cfs/gdb_toolbox/configs/memory-dump.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/register-dump.json",
+          "dst": ".cfs/gdb_toolbox/configs/register-dump.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/thread-analyzer.json",
+          "dst": ".cfs/gdb_toolbox/configs/thread-analyzer.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/crash-cause-zephyr.json",
+          "dst": ".cfs/gdb_toolbox/configs/crash-cause-zephyr.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/heap-analyzer.json",
+          "dst": ".cfs/gdb_toolbox/configs/heap-analyzer.json"
+        },
+        {
+          "src": "files/gdb_toolbox/gdb/fault-analyzer-arm.gdb",
+          "dst": ".cfs/gdb_toolbox/gdb/fault-analyzer-arm.gdb"
+        },
+        {
+          "src": "files/gdb_toolbox/gdb/thread-analyzer.gdb",
+          "dst": ".cfs/gdb_toolbox/gdb/thread-analyzer.gdb"
+        },
+        {
+          "src": "files/gdb_toolbox/gdb/crash-cause-zephyr.gdb",
+          "dst": ".cfs/gdb_toolbox/gdb/crash-cause-zephyr.gdb"
+        },
+        {
+          "src": "files/gdb_toolbox/gdb/heap-analyzer.gdb",
+          "dst": ".cfs/gdb_toolbox/gdb/heap-analyzer.gdb"
+        },
+        {
+          "src": "files/third_party_licenses/Alif-Semiconductor-Software-License-Agreement.txt",
+          "dst": "cm55_he/Alif-Semiconductor-Software-License-Agreement.txt"
+        },
+        {
+          "src": "files/third_party_licenses/Alif-Semiconductor-Software-License-Agreement.txt",
+          "dst": "cm55_hp/Alif-Semiconductor-Software-License-Agreement.txt"
+        },
+        {
+          "src": "files/.cfsdependencies",
+          "dst": ".cfs"
+        },
+        {
+          "src": "files/alif/scripts/configure_setools.py",
+          "dst": "cm55_he/scripts/configure_setools.py"
+        },
+        {
+          "src": "files/alif/scripts/configure_setools.py",
+          "dst": "cm55_hp/scripts/configure_setools.py"
+        }
+      ],
+      "templates": [
+        {
+          "src": "templates/workspace-name.code-workspace.eta",
+          "dst": "${context.workspaceName}.code-workspace"
+        },
+        {
+          "src": "templates/prj.conf.eta",
+          "dst": "cm55_he/prj.conf"
+        },
+        {
+          "src": "templates/prj.conf.eta",
+          "dst": "cm55_hp/prj.conf"
+        },
+        {
+          "src": "templates/cm55_he/.vscode/cfs.tasks.json.eta",
+          "dst": "cm55_he/.vscode/cfs.tasks.json"
+        },
+        {
+          "src": "templates/cm55_hp/.vscode/cfs.tasks.json.eta",
+          "dst": "cm55_hp/.vscode/cfs.tasks.json"
+        },
+        {
+          "src": "templates/.vscode/settings.json.eta",
+          "dst": "cm55_he/.vscode/settings.json"
+        },
+        {
+          "src": "templates/.vscode/settings.json.eta",
+          "dst": "cm55_hp/.vscode/settings.json"
+        },
+        {
+          "src": "templates/.vscode/launch.json.eta",
+          "dst": "cm55_he/.vscode/launch.json"
+        },
+        {
+          "src": "templates/.vscode/launch.json.eta",
+          "dst": "cm55_hp/.vscode/launch.json"
+        }
+      ]
+    }
+  }
+}

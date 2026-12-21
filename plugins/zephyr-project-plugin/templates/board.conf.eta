@@ -143,6 +143,33 @@ CONFIG_TENSORFLOW_LITE_MICRO=y
 CONFIG_TENSORFLOW_LITE_MICRO_CMSIS_NN_KERNELS=y
 
 <% } %>
+<% if (usesAIBackend("executorch")) { %>
+# Settings required for ExecuTorch
+CONFIG_CPP=y
+CONFIG_STD_CPP17=y
+CONFIG_REQUIRES_FULL_LIBCPP=y
+
+CONFIG_EXECUTORCH=y
+<% const ethosConfig = getEthosConfig("executorch"); %>
+<% if (ethosConfig) { %>
+CONFIG_ARM_ETHOS_U=y
+<%= ethosConfig %>=y
+<% } %>
+# Only the CPU operators the program uses are built (see CMakeLists.txt).
+CONFIG_EXECUTORCH_BUILD_PORTABLE_OPS=n
+
+<% } %>
+<% if (usesAIBackend("vela")) { %>
+# Settings required for TFLM on Ethos
+CONFIG_CPP=y
+CONFIG_STD_CPP17=y
+CONFIG_TENSORFLOW_LITE_MICRO=y
+CONFIG_ARM_ETHOS_U=y
+<% if (getEthosConfig("vela")) { %>
+<%= getEthosConfig("vela") %>=y
+<% } %>
+
+<% } %>
 <% if (isZephelinEnabled()) { %>
 # Settings for Zephyr profiler
 CONFIG_ZPL=y

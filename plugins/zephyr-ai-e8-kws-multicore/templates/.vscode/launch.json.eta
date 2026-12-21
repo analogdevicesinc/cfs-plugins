@@ -1,0 +1,97 @@
+<%~ include("@normalizeSoc", it) %>
+<% const gdbPath = '${cfs:tool.path.arm.zephyr.eabi.toolchain.debuggerPath}-py'; %>
+<% const objdumpPath = '${cfs:tool.path.arm.zephyr.eabi.toolchain.paths}/arm-zephyr-eabi-objdump'; %>
+<% const isHP = it.relativeFilePath.includes("cm55_hp"); %>
+<% const core = isHP ? "CM55_HP" : "CM55_HE"; %>
+<% const gdbPort = isHP ? 2332 : 2331; %>
+<%/* The AE402 (E4) is emulated on the E8 DK and has its own J-Link device. */%>
+<% const heJlinkDevice = it.soc.toUpperCase() === "AE402FA0E5597LE0" ? "AE402FA0E5597_HE" : "AE822FA0E5597_HE"; %>
+{
+  "configurations": [
+    {
+      "name": "CFS: Debug with JlinkGDBServer and JLink (ARM Embedded) (<%= core %>)",
+      "executable": "${workspaceFolder}/build/zephyr/zephyr.elf",
+      "cwd": "${config:cfs.debugPath}",
+      "request": "launch",
+      "type": "cortex-debug",
+      "runToEntryPoint": "main",
+      "servertype": "jlink",
+      "gdbPath": "<%~ gdbPath %>",
+      "objdumpPath": "<%~ objdumpPath %>",
+      "linux": {
+        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe"
+      },
+      "windows": {
+        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCL.exe"
+      },
+      "osx": {
+        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe"
+      },
+      "device": "${config:cfs.jlink.device}",
+      "interface": "swd",
+      "svdPath": "${config:cfs.cmsis.svdFile}",
+      "gdbTarget": "localhost:<%= gdbPort %>",
+      "serverArgs": ["-rtttelnetport", "<%= isHP ? 19021 : 19022 %>"],
+      "preLaunchCommands": [
+        "set logging overwrite on",
+        "set logging file debug-arm.log",
+        "set logging on",
+        "tbreak abort",
+        "tbreak _exit",
+        "set remotetimeout 60"
+      ],
+      "preLaunchTask": "CFS: build"
+    }<% if (isHP) { %>,
+<%/* J-Link serves RTT only to the first connection, so CM55_HE (which prints both cores' output) launches first and CM55_HP is chained */%>
+    {
+      "name": "CFS: Multi-core Debug with JLink (CM55_HE + CM55_HP)",
+      "executable": "${workspaceFolder}/../cm55_he/build/zephyr/zephyr.elf",
+      "cwd": "${workspaceFolder}/../cm55_he/build/zephyr",
+      "request": "launch",
+      "type": "cortex-debug",
+      "runToEntryPoint": "main",
+      "servertype": "jlink",
+      "gdbPath": "<%~ gdbPath %>",
+      "objdumpPath": "<%~ objdumpPath %>",
+      "linux": {
+        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe"
+      },
+      "windows": {
+        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCL.exe"
+      },
+      "osx": {
+        "serverpath": "${command:cfs.jlink.setJlinkPath}/JLinkGDBServerCLExe"
+      },
+      "device": "<%= heJlinkDevice %>",
+      "interface": "swd",
+      "svdPath": "${command:cfs.tool.path.zephyr}/tools/alif_ensemble-cmsis-dfp/Debug/SVD/<%= it.soc.toUpperCase() %>_CM55_HE_View.svd",
+      "gdbTarget": "localhost:2331",
+      "serverArgs": ["-rtttelnetport", "19021"],
+      "preLaunchCommands": [
+        "set logging overwrite on",
+        "set logging file debug-arm.log",
+        "set logging on",
+        "tbreak abort",
+        "tbreak _exit",
+        "set remotetimeout 60"
+      ],
+      "preLaunchTask": "CFS: Prepare Multi-core Debug (Jlink)",
+      "chainedConfigurations": {
+        "enabled": true,
+        "detached": true,
+        "waitOnEvent": "postInit",
+        "lifecycleManagedByParent": true,
+        "launches": [
+          {
+            "name": "CFS: Debug with JlinkGDBServer and JLink (ARM Embedded) (CM55_HP)",
+            "folder": "${workspaceFolder}",
+            "overrides": {
+              "preLaunchTask": null,
+              "serverArgs": ["-rtttelnetport", "19022"]
+            }
+          }
+        ]
+      }
+    }<% } %>
+  ]
+}

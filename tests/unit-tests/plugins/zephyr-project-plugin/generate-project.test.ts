@@ -24,6 +24,7 @@ import type {
   CfsWorkspace,
 } from "cfs-types";
 import ZephyrProjectPlugin from "@plugins/zephyr-project-plugin/index.js";
+import { getZephyrBoardName } from "@plugins/zephyr-project-plugin/services/property-provider.js";
 import {
   directoryExists,
   fileExists,
@@ -345,6 +346,20 @@ describe("Zephyr project plugin - generateProject", () => {
           ).to.be.empty;
         }
 
+        // The SETOOLS script is Alif-only and must not leak into MAX projects.
+        expect(
+          await fileExists(
+            joinPath(projectPath, "scripts/configure_setools.py"),
+          ),
+          `scripts/configure_setools.py should not be emitted for ${testCase.soc}`,
+        ).to.be.false;
+
+        // The RTT-unlocking Kconfig is Alif-only too.
+        expect(
+          await fileExists(joinPath(projectPath, "Kconfig")),
+          `Kconfig should not be emitted for ${testCase.soc}`,
+        ).to.be.false;
+
         // 3. All emitted JSON must be valid.
         const jsonFiles = await findJsonFiles(DATA_DIR);
         for (const jsonFile of jsonFiles) {
@@ -424,6 +439,23 @@ describe("Zephyr project plugin - generateProject", () => {
           [...new Set(launchToolIds)],
           "launch.json should only reference the declared toolchain",
         ).to.deep.equal([testCase.expectedToolchainId]);
+
+        const { configurations } = JSON.parse(launch) as {
+          configurations: Record<string, unknown>[];
+        };
+        for (const config of configurations) {
+          const name = String(config.name);
+          expect(config.gdbPath, `${name} gdbPath`).to.match(/-py$/);
+          expect(config.objdumpPath, `${name} objdumpPath`).to.match(
+            /-objdump$/,
+          );
+          for (const os of ["linux", "windows", "osx"]) {
+            expect(
+              config[os] ?? {},
+              `${name} ${os} should not override the GDB or objdump paths`,
+            ).to.not.have.any.keys("gdbPath", "objdumpPath");
+          }
+        }
       });
     });
   });
@@ -493,5 +525,521 @@ describe("Zephyr project plugin - generateProject", () => {
         `SoC ${supportedSoc.name} maps its .jdebug to '${bucket}', which no JDEBUG_CASES entry covers - add a representative case`,
       ).to.equal(true);
     }
+  });
+});
+
+// Ensemble E8 DK (E8 and E4 parts) and Balletto B1 DK (Alif) targets.
+const ENSEMBLE_PACKAGE = "FBGA";
+
+interface EnsembleCoreCase {
+  board: string;
+  soc: string;
+  coreId: string;
+  /**
+   * Expected `cfs.jlink.device` in the generated settings.json, per
+   * templates/.vscode/settings.json.eta's alifParts table. Hardcoded
+   * independently of that table so a swapped or misspelled entry in the
+   * template is actually caught rather than echoed back.
+   */
+  jlinkDevice: string;
+  /** Expected `cfs.cmsis.svdFile`, per settings.json.eta's alifParts table. */
+  svdFile: string;
+  /**
+   * Part the SE tools are configured for. SES skips an ATOC built for a
+   * different part, so the emulated E4 on the E8 DK uses the E8 silicon's part.
+   */
+  sePart: string;
+  /**
+   * Extra `west flash` args. The E4 overrides the runner device to the E8 so
+   * it matches the SE tools, otherwise the runner silently skips flashing.
+   */
+  flashArgs: string;
+}
+
+const ENSEMBLE_SVD_BASE =
+  "${command:cfs.tool.path.zephyr}/tools/alif_ensemble-cmsis-dfp/Debug/SVD/";
+
+const ENSEMBLE_CORE_CASES: EnsembleCoreCase[] = [
+  {
+    board: "DevKit-E8",
+    soc: "AE822FA0E5597LS0",
+    coreId: "M55_HE",
+    jlinkDevice: "AE822FA0E5597_HE",
+    svdFile: `${ENSEMBLE_SVD_BASE}AE822FA0E5597LS0_CM55_HE_View.svd`,
+    sePart: "AE822FA0E5597LS0",
+    flashArgs: "",
+  },
+  {
+    board: "DevKit-E8",
+    soc: "AE822FA0E5597LS0",
+    coreId: "M55_HP",
+    jlinkDevice: "AE822FA0E5597_HP",
+    svdFile: `${ENSEMBLE_SVD_BASE}AE822FA0E5597LS0_CM55_HP_View.svd`,
+    sePart: "AE822FA0E5597LS0",
+    flashArgs: "",
+  },
+  {
+    board: "DevKit-E8",
+    soc: "AE402FA0E5597LE0",
+    coreId: "M55_HE",
+    jlinkDevice: "AE402FA0E5597_HE",
+    svdFile: `${ENSEMBLE_SVD_BASE}AE402FA0E5597LE0_CM55_HE_View.svd`,
+    sePart: "AE822FA0E5597LS0",
+    flashArgs: " --device=AE822FA0E5597_HE",
+  },
+  {
+    board: "DevKit-E8",
+    soc: "AE402FA0E5597LE0",
+    coreId: "M55_HP",
+    jlinkDevice: "AE402FA0E5597_HP",
+    svdFile: `${ENSEMBLE_SVD_BASE}AE402FA0E5597LE0_CM55_HP_View.svd`,
+    sePart: "AE822FA0E5597LS0",
+    flashArgs: " --device=AE822FA0E5597_HP",
+  },
+  {
+    board: "DevKit-B1",
+    soc: "AB1C1F4M51820PH0",
+    coreId: "M55_HE",
+    jlinkDevice: "AB1C1F4M51820PH",
+    svdFile: "",
+    sePart: "AB1C1F4M51820PH0",
+    flashArgs: "",
+  },
+];
+
+/** Build a fresh Alif mock project for `generateProject`. */
+function buildEnsembleMockProject(testCase: EnsembleCoreCase): CfsProject {
+  return {
+    id: testCase.coreId,
+    coreId: testCase.coreId,
+    package: ENSEMBLE_PACKAGE,
+    board: testCase.board,
+    soc: testCase.soc,
+    name: "test-project",
+    path: `${DATA_DIR}/${WORKSPACE_NAME}`,
+    pluginId: "test-plugin-id",
+    pluginVersion: "1.0.0",
+    platformConfig: {
+      ProjectName: testCase.coreId,
+      ZephyrVersion: "4.1.0",
+      ZephyrBoardName: getZephyrBoardName(
+        testCase.board,
+        testCase.soc,
+        undefined,
+        testCase.coreId,
+      ),
+      CMakeArgs: "",
+    },
+  };
+}
+
+/** Build a fresh Alif mock workspace whose single project is `project`. */
+function buildEnsembleMockWorkspace(project: CfsProject): CfsWorkspace {
+  return {
+    workspacePluginId: "test-plugin-id",
+    workspacePluginVersion: "1.0.0",
+    workspaceName: WORKSPACE_NAME,
+    location: DATA_DIR,
+    copyrightDate: new Date().getFullYear().toString(),
+    dataModelVersion: "1.0.0",
+    dataModelSchemaVersion: "1.0.0",
+    package: project.package,
+    timestamp: new Date().toISOString(),
+    board: project.board ?? "",
+    soc: project.soc,
+    projects: [project],
+  };
+}
+
+describe("Zephyr project plugin - generateProject (Alif)", () => {
+  const projectPluginInfo: CfsPluginInfo = loadPluginInfoSync(PROJECT_MANIFEST);
+  const workspacePluginInfo: CfsPluginInfo =
+    loadPluginInfoSync(WORKSPACE_MANIFEST);
+  let projectPlugin: ZephyrProjectPlugin;
+  let workspacePlugin: GenericPlugin;
+
+  beforeEach(() => {
+    projectPlugin = new ZephyrProjectPlugin(projectPluginInfo);
+    workspacePlugin = new GenericPlugin(workspacePluginInfo);
+  });
+
+  afterEach(async () => {
+    if (!isDebug()) {
+      await fs.rm(DATA_DIR, { recursive: true, force: true });
+    }
+  });
+
+  ENSEMBLE_CORE_CASES.forEach((testCase) => {
+    it(`generates project files for ${testCase.soc} ${testCase.coreId}`, async () => {
+      const project = buildEnsembleMockProject(testCase);
+      const workspace = buildEnsembleMockWorkspace(project);
+      const projectPath = joinPath(project.path, testCase.coreId);
+
+      await workspacePlugin.generateWorkspace(workspace);
+      await projectPlugin.generateProject(projectPath, project);
+
+      expect(
+        await directoryExists(projectPath),
+        "Project directory should exist after generation",
+      ).to.be.true;
+
+      const projectFeature = projectPluginInfo.features.project;
+      const expectedFiles = [
+        ...projectFeature.templates
+          .filter((template) =>
+            template.condition
+              ? evalNestedTemplateLiterals(template.condition, project) ===
+                "true"
+              : true,
+          )
+          .map((template) => resolveManifestDst(template, "template", project)),
+        ...projectFeature.files
+          .filter((file) =>
+            file.condition
+              ? evalNestedTemplateLiterals(file.condition, project) === "true"
+              : true,
+          )
+          .map((file) => resolveManifestDst(file, "file", project)),
+      ];
+
+      expect(
+        expectedFiles.length,
+        "Manifest should declare at least one project template/file",
+      ).to.be.greaterThan(0);
+
+      for (const file of expectedFiles) {
+        const filePath = joinPath(projectPath, file);
+        expect(
+          await fileExists(filePath),
+          `File ${file} should exist in the project directory`,
+        ).to.be.true;
+      }
+
+      const tasksJson = await fs.readFile(
+        joinPath(projectPath, ".vscode/cfs.tasks.json"),
+        "utf-8",
+      );
+      expect(tasksJson).to.include('"label": "flash & run"');
+
+      // Flash must point SETOOLS at the board's silicon before touching it, so
+      // every per-OS command runs configure_setools.py with that part number
+      // first.
+      expect(
+        await fileExists(joinPath(projectPath, "scripts/configure_setools.py")),
+        `scripts/configure_setools.py should be emitted for ${testCase.soc}`,
+      ).to.be.true;
+      const parsedTasks = (
+        JSON.parse(tasksJson) as {
+          tasks: ({ id: string } & Record<string, { command: string }>)[];
+        }
+      ).tasks;
+
+      // 'erase' tasks must erase through configure_setools.py --erase. It
+      // points SETOOLS at this part and port first, then closes the ISP
+      // session that app-write-mram leaves open after an erase.
+      const eraseTasks = parsedTasks.filter((t) => t.id === "erase-mram");
+      expect(eraseTasks.map((t) => t.id)).to.deep.eq(["erase-mram"]);
+      for (const task of eraseTasks) {
+        for (const os of ["windows", "osx", "linux"]) {
+          const python = os === "windows" ? "python" : "python3";
+          expect(
+            task[os].command,
+            `${task.id} ${os} command for ${testCase.soc} ${testCase.coreId}`,
+          ).to.match(
+            new RegExp(
+              `^${python} "\\$\\{workspaceFolder\\}/scripts/configure_setools\\.py" ${testCase.sePart} --erase$`,
+            ),
+          );
+        }
+      }
+
+      const setoolsTasks = parsedTasks.filter((t) => t.id === "flash-run");
+      expect(setoolsTasks.map((t) => t.id)).to.deep.eq(["flash-run"]);
+      for (const task of setoolsTasks) {
+        for (const os of ["windows", "osx", "linux"]) {
+          const python = os === "windows" ? "python" : "python3";
+          expect(
+            task[os].command,
+            `${task.id} ${os} command for ${testCase.soc}`,
+          ).to.match(
+            new RegExp(
+              `^${python} "\\$\\{workspaceFolder\\}/scripts/configure_setools\\.py" ${testCase.sePart} && west flash${testCase.flashArgs} && `,
+            ),
+          );
+          // After flashing, a J-Link GDB server is left running so the RTT
+          // console is served over TCP. CM55_HP uses its own ports so it can
+          // run beside CM55_HE's, which keeps the J-Link defaults but names
+          // its RTT port so the cleanup can tell the two apart. On Windows
+          // the args are quoted inside PowerShell's Start-Process, so they end
+          // at the closing quote rather than at a redirect or end of command.
+          const hpServerArgs =
+            " -port 2341 -swoport 2342 -telnetport 2343 -rtttelnetport 19022";
+          const heServerArgs = " -rtttelnetport 19021";
+          const isHP = testCase.coreId === "M55_HP";
+          const serverArgs = isHP ? hpServerArgs : heServerArgs;
+
+          expect(
+            task[os].command,
+            `${task.id} ${os} command starts RTT GDB server`,
+          ).to.match(new RegExp(`-nohalt -nogui${serverArgs}(?: >|'|$)`));
+
+          // `pkill -f` matches full command lines, and Linux pkill does not
+          // skip its parent shell, whose command line is this whole task
+          // command. The pattern must match a running server but not the
+          // task command, or pkill kills the shell before nohup starts it.
+          // It must also leave other J-Link servers alone: the other core's
+          // background server and any debugger's server. A server on the
+          // same ports blocks the new one whatever its device, and other
+          // Alif examples leave a CM55_HP server on CM55_HE's ports, so the
+          // cleanup matches the ports and not the device.
+          const device = isHP ? "AE822FA0E5597_HP" : "AE822FA0E5597_HE";
+          const otherDevice = isHP ? "AE822FA0E5597_HE" : "AE822FA0E5597_HP";
+          if (os === "windows") {
+            expect(
+              task[os].command,
+              `${task.id} ${os} command stops the GDB server on its ports`,
+            ).to.include(
+              `Where-Object CommandLine -Like '*-device * -if SWD -nohalt -nogui${serverArgs}*' | Invoke-CimMethod -MethodName Terminate`,
+            );
+          } else {
+            // VS Code substitutes the device before the shell runs.
+            const command = task[os].command
+              .split("${config:cfs.jlink.device}")
+              .join(device);
+            const pkillPattern = /pkill -f '([^']+)'/.exec(command);
+            if (!pkillPattern) {
+              expect.fail(`${task.id} ${os} command should run pkill -f`);
+            }
+            const matcher = new RegExp(pkillPattern[1]);
+            const server = "/opt/SEGGER/JLink/JLinkGDBServerCLExe";
+            const serverFlags = "-if SWD -nohalt -nogui";
+            expect(
+              matcher.test(
+                `${server} -device ${device} ${serverFlags}${serverArgs}`,
+              ),
+              `${task.id} ${os} pkill pattern matches the GDB server`,
+            ).to.be.true;
+            expect(
+              matcher.test(
+                `${server} -device ${otherDevice} ${serverFlags}${serverArgs}`,
+              ),
+              `${task.id} ${os} pkill pattern matches another device's server on the same ports`,
+            ).to.be.true;
+            expect(
+              matcher.test(
+                `${server} -device ${otherDevice} ${serverFlags}${isHP ? heServerArgs : hpServerArgs}`,
+              ),
+              `${task.id} ${os} pkill pattern does not match the other core's server`,
+            ).to.be.false;
+            expect(
+              matcher.test(
+                `${server} -singlerun -nogui -if swd -port 50000 -device ${device}`,
+              ),
+              `${task.id} ${os} pkill pattern does not match a debugger's server`,
+            ).to.be.false;
+            expect(
+              matcher.test(command),
+              `${task.id} ${os} pkill pattern does not match its own shell`,
+            ).to.be.false;
+          }
+        }
+      }
+
+      // The console goes over SEGGER RTT, which Alif's SoC Kconfig only
+      // allows once the project Kconfig selects HAS_SEGGER_RTT.
+      const kconfig = await fs.readFile(
+        joinPath(projectPath, "Kconfig"),
+        "utf-8",
+      );
+      expect(kconfig).to.include("select HAS_SEGGER_RTT");
+      expect(kconfig).to.include('source "Kconfig.zephyr"');
+      const prjConf = await fs.readFile(
+        joinPath(projectPath, "prj.conf"),
+        "utf-8",
+      );
+      for (const option of [
+        "CONFIG_USE_SEGGER_RTT=y",
+        "CONFIG_RTT_CONSOLE=y",
+        "CONFIG_UART_CONSOLE=n",
+      ]) {
+        expect(prjConf, `prj.conf for ${testCase.coreId}`).to.include(option);
+      }
+
+      const launchJson = JSON.parse(
+        await fs.readFile(
+          joinPath(projectPath, ".vscode/launch.json"),
+          "utf-8",
+        ),
+      ) as {
+        configurations: {
+          name: string;
+          preLaunchTask?: string;
+          serverArgs?: string[];
+        }[];
+      };
+      const tasksConfig = JSON.parse(tasksJson) as {
+        tasks: { label: string }[];
+      };
+
+      // Alif launches only through J-Link.
+      expect(
+        launchJson.configurations.map((c) => c.name),
+        `launch configurations for ${testCase.coreId}`,
+      ).to.deep.eq([
+        `CFS: Debug with JlinkGDBServer and JLink (ARM Embedded) (${testCase.coreId})`,
+      ]);
+      const preLaunchTask = launchJson.configurations[0].preLaunchTask;
+      // Debugging flashes first.
+      expect(preLaunchTask, `preLaunchTask for ${testCase.coreId}`).to.eq(
+        "CFS: flash & run",
+      );
+      // CM55_HP's debugger serves RTT on its own port, beside CM55_HE's 19021.
+      expect(
+        launchJson.configurations[0].serverArgs,
+        `serverArgs for ${testCase.coreId}`,
+      ).to.deep.eq(
+        testCase.coreId === "M55_HP" ? ["-rtttelnetport", "19022"] : undefined,
+      );
+
+      // cfs.tasks.json labels are surfaced with a "CFS: " prefix.
+      const prefixedLabels = tasksConfig.tasks.map((t) => `CFS: ${t.label}`);
+      expect(
+        prefixedLabels,
+        `cfs.tasks.json should define the task referenced by preLaunchTask for ${testCase.coreId}`,
+      ).to.include(preLaunchTask);
+
+      // settings.json.eta derives cfs.jlink.device and cfs.cmsis.svdFile from
+      // per-core lookup tables keyed on coreId; a swapped or misspelled entry
+      // there would still produce syntactically valid JSON, so assert the
+      // actual values rather than just that the file parses.
+      const settingsJson = JSON.parse(
+        await fs.readFile(
+          joinPath(projectPath, ".vscode/settings.json"),
+          "utf-8",
+        ),
+      ) as Record<string, string>;
+      expect(
+        settingsJson["cfs.jlink.device"],
+        `cfs.jlink.device for ${testCase.coreId}`,
+      ).to.eq(testCase.jlinkDevice);
+      expect(
+        settingsJson["cfs.cmsis.svdFile"],
+        `cfs.cmsis.svdFile for ${testCase.coreId}`,
+      ).to.eq(testCase.svdFile);
+
+      // Alif SoCs must pull the zephyr_alif fork, not the generic zephyr package.
+      const dependencies = JSON.parse(
+        await fs.readFile(
+          joinPath(projectPath, ".cfs/.cfsdependencies"),
+          "utf-8",
+        ),
+      ) as { packages: { name: string }[] };
+      expect(
+        dependencies.packages.map(({ name }) => name),
+        `.cfsdependencies packages for ${testCase.coreId}`,
+      ).to.deep.eq([
+        "zephyr_alif",
+        "zephyr_arm_toolchain",
+        "cfs_base_data_models",
+        "cfs_base_plugins",
+        "alif_setools",
+      ]);
+
+      const jsonFiles = await findJsonFiles(DATA_DIR);
+      for (const jsonFile of jsonFiles) {
+        expect(
+          await validateJsonFile(jsonFile),
+          `Error: '${jsonFile}' is not a valid JSON file.`,
+        ).to.be.true;
+      }
+    });
+  });
+});
+
+const CORE_DUMP_ANALYSIS_LAUNCH = "CFS: Launch Core Dump Analysis";
+
+describe("Zephyr project plugin - generateProject (Alif core dump)", () => {
+  const projectPluginInfo: CfsPluginInfo = loadPluginInfoSync(PROJECT_MANIFEST);
+  const workspacePluginInfo: CfsPluginInfo =
+    loadPluginInfoSync(WORKSPACE_MANIFEST);
+  let projectPlugin: ZephyrProjectPlugin;
+  let workspacePlugin: GenericPlugin;
+
+  beforeEach(() => {
+    projectPlugin = new ZephyrProjectPlugin(projectPluginInfo);
+    workspacePlugin = new GenericPlugin(workspacePluginInfo);
+  });
+
+  afterEach(async () => {
+    if (!isDebug()) {
+      await fs.rm(DATA_DIR, { recursive: true, force: true });
+    }
+  });
+
+  async function generateAlif(
+    testCase: EnsembleCoreCase,
+    enableCoreDump: boolean,
+  ): Promise<{ prjConf: string; launchNames: string[] }> {
+    const base = buildEnsembleMockProject(testCase);
+    const project: CfsProject = {
+      ...base,
+      platformConfig: {
+        ...base.platformConfig,
+        EnableCoreDump: enableCoreDump,
+      },
+    };
+    const projectPath = joinPath(project.path, testCase.coreId);
+
+    await workspacePlugin.generateWorkspace(
+      buildEnsembleMockWorkspace(project),
+    );
+    await projectPlugin.generateProject(projectPath, project);
+
+    const prjConf = await fs.readFile(
+      joinPath(projectPath, "prj.conf"),
+      "utf-8",
+    );
+    const launchJson = JSON.parse(
+      await fs.readFile(joinPath(projectPath, ".vscode/launch.json"), "utf-8"),
+    ) as { configurations: { name: string }[] };
+
+    return {
+      prjConf,
+      launchNames: launchJson.configurations.map((c) => c.name),
+    };
+  }
+
+  ENSEMBLE_CORE_CASES.forEach((testCase) => {
+    const label = `${testCase.soc} ${testCase.coreId}`;
+
+    it(`selects the logging core dump backend for ${label} when enabled`, async () => {
+      const { prjConf, launchNames } = await generateAlif(testCase, true);
+
+      expect(prjConf, `prj.conf for ${label}`).to.match(
+        /^CONFIG_DEBUG_COREDUMP=y$/m,
+      );
+      expect(prjConf, `prj.conf for ${label}`).to.match(
+        /^CONFIG_DEBUG_COREDUMP_BACKEND_LOGGING=y$/m,
+      );
+      expect(prjConf, `prj.conf for ${label}`).to.not.include(
+        "CONFIG_DEBUG_COREDUMP_BACKEND_FLASH_PARTITION",
+      );
+
+      expect(launchNames, `launch configurations for ${label}`).to.deep.eq([
+        `CFS: Debug with JlinkGDBServer and JLink (ARM Embedded) (${testCase.coreId})`,
+        CORE_DUMP_ANALYSIS_LAUNCH,
+      ]);
+    });
+
+    it(`emits no core dump configuration for ${label} when disabled`, async () => {
+      const { prjConf, launchNames } = await generateAlif(testCase, false);
+
+      expect(prjConf, `prj.conf for ${label}`).to.not.include(
+        "CONFIG_DEBUG_COREDUMP",
+      );
+      expect(launchNames, `launch configurations for ${label}`).to.not.include(
+        CORE_DUMP_ANALYSIS_LAUNCH,
+      );
+    });
   });
 });

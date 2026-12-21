@@ -1,0 +1,27 @@
+{
+  "name": "Interrupt Status (Alif E8 Arm Cortex-A32)",
+  "description": "Analyzes GIC IRQ and system handlers in the target application.",
+  "version": "1.0.0",
+  "arch": "arm",
+  "commands": [
+    {
+      "command": "source {defaultScriptsDirectory}/interrupt-status-arm-cortex-a.gdb",
+      "actions": [
+        {
+          "type": "appendFile",
+          "filePath": "gdb_toolbox/reports/interrupt_status.md",
+          "content": "${markdownReport}"
+        },
+        {
+          "type": "log",
+          "message": "Interrupt status written to gdb_toolbox/reports/interrupt_status.md"
+        },
+        {
+          "type": "showMessage",
+          "level": "info",
+          "message": "Interrupt status report completed successfully. File saved to gdb_toolbox/reports/interrupt_status.md."
+        }
+      ]
+    }
+  ]
+}

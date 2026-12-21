@@ -1,0 +1,48 @@
+<%~ include("/templates/partials/target-core", it) %>
+{
+  "Copyright": "Copyright (c) <%= new Date().getFullYear() %> Analog Devices, Inc.  All rights reserved. This software is proprietary to Analog Devices, Inc. and its licensors.",
+  "DataModelVersion": "^<%= it.dataModelVersion || '1.0.0' %>",
+  "SchemaVersion": "2.1.0",
+  "Soc": "<%= it.soc %>",
+  "Package": "<%= it.package %>",
+  "BoardName": "<%= it.board || '' %>",
+  "Timestamp": "<%= new Date().toISOString() %>",
+  "Pins": [],
+  "ClockNodes": [],
+  "Projects": [
+    {
+      "CoreId": "<%= it.coreName %>",
+      "ProjectId": "<%= it.coreName %>",
+      "PluginId": "com.analog.project.zephyr.plugin",
+      "PluginVersion": "^1.1.0",
+      "FirmwarePlatform": "zephyr",
+      "ExternallyManaged": false,
+      "Partitions": [],
+      "Peripherals": [],
+      "PlatformConfig": {
+        "ProjectName": "<%= it.coreDir %>",
+        "ZephyrVersion": "4.1.0",
+        "ZephyrBoardName": "<%= it.soc.toLowerCase().startsWith("ae8") ? `alif_e8_dk/ae822fa0e5597xx0/rtss_${it.isHe ? "he" : "hp"}` : it.soc.toLowerCase().startsWith("ae4") ? `alif_e8_dk/ae402fa0e5597xx0/rtss_${it.isHe ? "he" : "hp"}` : "alif_b1_dk/ab1c1f4m51820ph0/rtss_he" %>",
+        "EnableCoreDump": true
+      },
+      "AIModels": [
+        {
+          "Name": "model",
+          "Files": {
+            "Model": "./<%= it.coreDir %>/model.tflite",
+            "Dataset": "./<%= it.coreDir %>/dataset.bin"
+          },
+          "Target": {
+            "Core": "<%= it.coreName %>",
+            "Accelerator": "<%= it.isHe ? "NPU_HE" : "NPU_HP" %>"
+          },
+          "Backend": {
+            "Name": "vela",
+            "Extensions": {}
+          },
+          "Enabled": true
+        }
+      ]
+    }
+  ]
+}

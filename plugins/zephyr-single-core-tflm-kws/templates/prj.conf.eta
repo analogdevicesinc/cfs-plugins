@@ -1,0 +1,54 @@
+<% 
+/**
+ * Copyright (c) 2026 Analog Devices, Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ */
+%>
+# This file was generated using Analog Devices CodeFusion Studio.
+# https://github.com/analogdevicesinc/codefusion-studio
+#
+# Generated at: <%= new Date().toISOString() %> 
+#
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) <%= new Date().getFullYear() %> Analog Devices, Inc.
+
+# Heap used by the Ethos-U NPU driver (allocated with k_malloc)
+CONFIG_HEAP_MEM_POOL_SIZE=16384
+
+# Enable the timing functions used to measure the inference time
+CONFIG_TIMING_FUNCTIONS=y
+
+# Build for debug by default, leaving optimization enabled due to library size
+CONFIG_DEBUG=y
+
+# Enable thread awareness when debugging
+CONFIG_THREAD_NAME=y
+CONFIG_DEBUG_THREAD_INFO=y
+CONFIG_THREAD_ANALYZER=y
+
+# Send the console (printf/printk) over SEGGER RTT instead of a UART
+CONFIG_USE_SEGGER_RTT=y
+CONFIG_RTT_CONSOLE=y
+CONFIG_UART_CONSOLE=n
+
+# Enable Zephyr core dump support
+CONFIG_DEBUG_COREDUMP=y
+CONFIG_DEBUG_COREDUMP_MEMORY_DUMP_LINKER_RAM=y
+CONFIG_SYS_HEAP_RUNTIME_STATS=y
+CONFIG_DEBUG_COREDUMP_THREADS_METADATA=y
+
+CONFIG_DEBUG_COREDUMP_BACKEND_LOGGING=y
+CONFIG_SMP=n
+CONFIG_PRINTK=y
+CONFIG_LOG=y
+
+CONFIG_MAIN_STACK_SIZE=16384

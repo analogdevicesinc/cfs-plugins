@@ -1,0 +1,132 @@
+{
+  "pluginName": "Zephyr Single Core BLE Multi-Profile",
+  "pluginDescription": "Single core Zephyr BLE peripheral that reports the on-board BMI323 temperature, blinks an LED on link loss, and lets a phone turn an LED on and off.",
+  "pluginId": "com.analog.zephyr.workspace.ble.multiprofile",
+  "pluginVersion": "1.1.0",
+  "schemaVersion": "1.2.0",
+  "author": "Analog Devices, Inc.",
+  "firmwarePlatform": "zephyr",
+  "supportedSocs": [
+    {
+      "name": "AB1C1F4M51820PH0",
+      "board": "DevKit-B1",
+      "package": "FBGA"
+    }
+  ],
+  "features": {
+    "workspace": {
+      "files": [
+        {
+          "src": "files/src/main.c",
+          "dst": "CM55_HE/src/main.c"
+        },
+        {
+          "src": "files/src/prxp_rom_1_2.c",
+          "dst": "CM55_HE/src/prxp_rom_1_2.c"
+        },
+        {
+          "src": "files/src/prxp_app.h",
+          "dst": "CM55_HE/src/prxp_app.h"
+        },
+        {
+          "src": "files/boards/alif_b1_dk_ab1c1f4m51820ph0_rtss_he.overlay",
+          "dst": "CM55_HE/boards/alif_b1_dk_ab1c1f4m51820ph0_rtss_he.overlay"
+        },
+        {
+          "src": "files/CMakeLists.txt",
+          "dst": "CM55_HE/CMakeLists.txt"
+        },
+        {
+          "src": "files/prj.conf",
+          "dst": "CM55_HE/prj.conf"
+        },
+        {
+          "src": "files/README.rst",
+          "dst": "CM55_HE/README.rst"
+        },
+        {
+          "src": "files/.vscode/c_cpp_properties.json",
+          "dst": "CM55_HE/.vscode/c_cpp_properties.json"
+        },
+        {
+          "src": "files/.vscode/launch.json",
+          "dst": "CM55_HE/.vscode/launch.json"
+        },
+        {
+          "src": "files/third_party_licenses/Alif-Semiconductor-Software-License-Agreement.txt",
+          "dst": "CM55_HE/Alif-Semiconductor-Software-License-Agreement.txt"
+        },
+        {
+          "src": "files/alif/Kconfig",
+          "dst": "CM55_HE/"
+        },
+        {
+          "src": "files/alif/scripts/configure_setools.py",
+          "dst": "CM55_HE/scripts/configure_setools.py"
+        },
+        {
+          "src": "files/.cfsdependencies",
+          "dst": ".cfs"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/fault-analyzer.json",
+          "dst": ".cfs/gdb_toolbox/configs/fault-analyzer.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/memory-dump.json",
+          "dst": ".cfs/gdb_toolbox/configs/memory-dump.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/register-dump.json",
+          "dst": ".cfs/gdb_toolbox/configs/register-dump.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/thread-analyzer.json",
+          "dst": ".cfs/gdb_toolbox/configs/thread-analyzer.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/crash-cause-zephyr.json",
+          "dst": ".cfs/gdb_toolbox/configs/crash-cause-zephyr.json"
+        },
+        {
+          "src": "files/gdb_toolbox/configs/heap-analyzer.json",
+          "dst": ".cfs/gdb_toolbox/configs/heap-analyzer.json"
+        },
+        {
+          "src": "files/gdb_toolbox/gdb/fault-analyzer-arm.gdb",
+          "dst": ".cfs/gdb_toolbox/gdb/fault-analyzer-arm.gdb"
+        },
+        {
+          "src": "files/gdb_toolbox/gdb/thread-analyzer.gdb",
+          "dst": ".cfs/gdb_toolbox/gdb/thread-analyzer.gdb"
+        },
+        {
+          "src": "files/gdb_toolbox/gdb/crash-cause-zephyr.gdb",
+          "dst": ".cfs/gdb_toolbox/gdb/crash-cause-zephyr.gdb"
+        },
+        {
+          "src": "files/gdb_toolbox/gdb/heap-analyzer.gdb",
+          "dst": ".cfs/gdb_toolbox/gdb/heap-analyzer.gdb"
+        }
+      ],
+      "templates": [
+        {
+          "src": "templates/.cfsconfig.eta",
+          "dst": ".cfs/${context.soc.toLowerCase()}-${context.package.toLowerCase()}.cfsconfig"
+        },
+        {
+          "src": "templates/workspace-name.code-workspace.eta",
+          "dst": "${context.workspaceName}.code-workspace"
+        },
+        {
+          "src": "templates/.vscode/cfs.tasks.json.eta",
+          "dst": "CM55_HE/.vscode/cfs.tasks.json"
+        },
+        {
+          "src": "templates/.vscode/settings.json.eta",
+          "dst": "CM55_HE/.vscode/settings.json"
+        }
+      ]
+    }
+  }
+}

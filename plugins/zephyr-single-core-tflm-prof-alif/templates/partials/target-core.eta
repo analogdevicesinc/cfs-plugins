@@ -1,0 +1,5 @@
+<%
+it.isHe = String(it.coreId ?? 'M55_HE').toUpperCase() === 'M55_HE';
+it.coreName = it.isHe ? 'M55_HE' : 'M55_HP';
+it.coreDir = 'C' + it.coreName;
+%>

@@ -1,0 +1,16 @@
+<%~ include("/templates/partials/target-core", it) %>
+{
+    "Soc": "<%= it.soc %>",
+    "Package": "<%= it.package %>",
+    "BoardName": "<%= it.board %>",
+    "SchemaVersion": "1.0",
+    "Cores": ["<%= it.coreName %>"],
+    "Debuggers": {
+        "JLink" : "flash & run (JLink)"
+    },
+    "Output": {
+        "Interface": "RTT",
+        "Format": "TEXT"
+    },
+    "RunOrder": ["flash", "capture"]
+}

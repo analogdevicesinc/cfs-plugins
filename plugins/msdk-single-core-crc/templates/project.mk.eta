@@ -42,5 +42,31 @@ PROJ_CFLAGS += -fdump-ipa-cgraph
 PROJ_CFLAGS += -fstack-usage
 PROJ_CFLAGS += -gdwarf-4
 
+<% if (["max32650", "max32662", "max32666", "max32672", "max32690"].includes(it.soc.toLowerCase())) { %>
+# Secure Boot Tools. Set SBT=1 and run make (or make sla) to link memory_sla.ld
+# and sign the image. Other goals such as make all or make release build a
+# plain image with memory.ld. The signed image boots only on a secure part
+# (MAX32651, or a BL-suffix part number) whose customer root key is already
+# provisioned.
+# See https://www.analog.com/en/education/education-library/videos/6313214207112.html
+# Click Clean in CFS or run make clean before switching SLA and non-SLA builds.
+SBT ?= 0
+
+# The rule above claimed .DEFAULT_GOAL. Clear it so the Makefile picks sla
+# when SBT=1, or all otherwise.
+.DEFAULT_GOAL :=
+
+# MSDK fills in the SLA header and signs the image only for the sla goal, so
+# only that goal (or no goal, which defaults to sla) links memory_sla.ld.
+ifeq ($(SBT)$(or $(MAKECMDGOALS),sla),1sla)
+LINKERFILE = memory_sla.ld
+else
+LINKERFILE = memory.ld
+endif
+<% } else { %>
+# Secure Boot Tools are not supported on this part.
+SBT = 0
+
 # Use the generated linker file from the project
 LINKERFILE = memory.ld
+<% } %>

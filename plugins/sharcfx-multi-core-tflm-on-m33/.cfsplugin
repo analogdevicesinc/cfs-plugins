@@ -2,7 +2,7 @@
   "pluginName": "SHARC-FX Multi-Core with TFLM running on the ARM core",
   "pluginDescription": "Template for SHARC-FX (core 1) and ARM (core 2) with TensorFlow Lite Micro.",
   "pluginId": "com.analog.sharcfx.m33.tflm.example",
-  "pluginVersion": "1.3.0",
+  "pluginVersion": "1.4.0",
   "schemaVersion": "1.2.0",
   "author": "Analog Devices, Inc.",
   "firmwarePlatform": "SHARC-FX",
@@ -72,8 +72,8 @@
           "dst": "m33/README.md"
         },
         {
-          "src": "files/m33/hello_world_f32.tflite",
-          "dst": "m33/hello_world_f32.tflite"
+          "src": "files/m33/hello_world_i8.tflite",
+          "dst": "m33/hello_world_i8.tflite"
         },
         {
           "src": "files/sfx/README.md",

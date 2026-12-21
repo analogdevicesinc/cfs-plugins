@@ -24,6 +24,7 @@ import {
   deleteCreatedWorkspace,
   isDebug,
   loadPluginInfo,
+  msdkCodeGenFiles,
   resolveMakeVariable,
   stripVersionRange,
 } from "@utilities/test-utilities.js";
@@ -43,7 +44,7 @@ runWorkspacePluginSuite(pluginInfo, {
   expectedWorkspaceFiles: [
     "m4/.vscode/launch.json",
     "m4/.vscode/flash.gdb",
-    "m4/hello_world_f32.tflite",
+    "m4/hello_world_i8.tflite",
     "m4/README.md",
     "m4/src/main.cpp",
     ".cfs/gdb_toolbox/configs/fault-analyzer.json",
@@ -69,13 +70,8 @@ runWorkspacePluginSuite(pluginInfo, {
     "{{soc}}-{{board}}-workspace-gen.code-workspace",
     ".cfs/{{soc}}-{{package}}.cfsconfig",
   ],
-  expectedCodeGenFiles: [
-    "soc_init.c",
-    "soc_init.h",
-    "config.mk",
-    "memory.ld",
-    "aimodels.mk",
-  ],
+  expectedCodeGenFiles: (project, soc) =>
+    msdkCodeGenFiles(soc, project.CoreId, ["aimodels.mk"]),
 });
 
 // Beyond the standard flow: prove aimodels.mk keeps a project-defined TFLITE_PATH

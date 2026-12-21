@@ -2,7 +2,7 @@
   "pluginName": "SHARC-FX Multi-Core with TFLM Profiling running on the ARM core",
   "pluginDescription": "Template for SHARC-FX (core 1) and ARM (core 2) with TensorFlow Lite Micro Profiling.",
   "pluginId": "com.analog.sharcfx.m33.tflm.prof.example",
-  "pluginVersion": "1.0.0",
+  "pluginVersion": "1.1.0",
   "schemaVersion": "1.2.0",
   "author": "Analog Devices, Inc.",
   "firmwarePlatform": "SHARC-FX",

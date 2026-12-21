@@ -2,7 +2,7 @@
   "pluginName": "Zephyr Single Core Blinky",
   "pluginDescription": "Single Core Zephyr blinky template.",
   "pluginId": "com.analog.zephyr.workspace.blinky",
-  "pluginVersion": "1.4.0",
+  "pluginVersion": "1.6.0",
   "schemaVersion": "1.2.0",
   "author": "Analog Devices, Inc.",
   "firmwarePlatform": "zephyr",
@@ -132,6 +132,16 @@
       "board": "EvKit_V1",
       "package": "csbga",
       "dataModelVersion": "^1.3.628"
+    },
+    {
+      "name": "AE822FA0E5597LS0",
+      "board": "DevKit-E8",
+      "package": "FBGA"
+    },
+    {
+      "name": "AB1C1F4M51820PH0",
+      "board": "DevKit-B1",
+      "package": "FBGA"
     }
   ],
   "features": {
@@ -139,19 +149,19 @@
       "files": [
         {
           "src": "files/.vscode/c_cpp_properties.json",
-          "dst": "${['max32657','max32658'].includes(context.soc.toLowerCase()) ? 'm33' : ['max32666'].includes(context.soc.toLowerCase()) ? 'm4-0': 'm4'}/.vscode/c_cpp_properties.json"
+          "dst": "${context.soc.toLowerCase().startsWith('ae8') || context.soc.toLowerCase().startsWith('ab1') ? 'CM55_HE' : ['max32657','max32658'].includes(context.soc.toLowerCase()) ? 'm33' : ['max32666'].includes(context.soc.toLowerCase()) ? 'm4-0': 'm4'}/.vscode/c_cpp_properties.json"
         },
         {
           "src": "files/src/main.c",
-          "dst": "${['max32657','max32658'].includes(context.soc.toLowerCase()) ? 'm33' : ['max32666'].includes(context.soc.toLowerCase()) ? 'm4-0': 'm4'}/src/main.c"
+          "dst": "${context.soc.toLowerCase().startsWith('ae8') || context.soc.toLowerCase().startsWith('ab1') ? 'CM55_HE' : ['max32657','max32658'].includes(context.soc.toLowerCase()) ? 'm33' : ['max32666'].includes(context.soc.toLowerCase()) ? 'm4-0': 'm4'}/src/main.c"
         },
         {
           "src": "files/CMakeLists.txt",
-          "dst": "${['max32657','max32658'].includes(context.soc.toLowerCase()) ? 'm33' : ['max32666'].includes(context.soc.toLowerCase()) ? 'm4-0': 'm4'}/CMakeLists.txt"
+          "dst": "${context.soc.toLowerCase().startsWith('ae8') || context.soc.toLowerCase().startsWith('ab1') ? 'CM55_HE' : ['max32657','max32658'].includes(context.soc.toLowerCase()) ? 'm33' : ['max32666'].includes(context.soc.toLowerCase()) ? 'm4-0': 'm4'}/CMakeLists.txt"
         },
         {
           "src": "files/README.rst",
-          "dst": "${['max32657','max32658'].includes(context.soc.toLowerCase()) ? 'm33' : ['max32666'].includes(context.soc.toLowerCase()) ? 'm4-0': 'm4'}/README.rst"
+          "dst": "${context.soc.toLowerCase().startsWith('ae8') || context.soc.toLowerCase().startsWith('ab1') ? 'CM55_HE' : ['max32657','max32658'].includes(context.soc.toLowerCase()) ? 'm33' : ['max32666'].includes(context.soc.toLowerCase()) ? 'm4-0': 'm4'}/README.rst"
         },
         {
           "src": "files/gdb_toolbox/configs/fault-analyzer.json",
@@ -192,13 +202,28 @@
         {
           "src": "files/gdb_toolbox/gdb/heap-analyzer.gdb",
           "dst": ".cfs/gdb_toolbox/gdb/heap-analyzer.gdb"
+        },
+        {
+          "src": "files/alif/scripts/configure_setools.py",
+          "dst": "CM55_HE/scripts/configure_setools.py",
+          "condition": "${context.soc.toLowerCase().startsWith('ae8') || context.soc.toLowerCase().startsWith('ab1')}"
+        },
+        {
+          "src": "files/alif/Kconfig",
+          "dst": "CM55_HE/",
+          "condition": "${context.soc.toLowerCase().startsWith('ae8') || context.soc.toLowerCase().startsWith('ab1')}"
         }
       ],
       "templates": [
         {
           "src": "templates/.cfsconfig.eta",
           "dst": ".cfs/${context.soc.toLowerCase()}-${context.package.toLowerCase()}.cfsconfig",
-          "condition": "${context.soc.toLowerCase().startsWith('max')}"
+          "condition": "${context.soc.toLowerCase().startsWith('max') || context.soc.toLowerCase().startsWith('ae8') || context.soc.toLowerCase().startsWith('ab1')}"
+        },
+        {
+          "src": "templates/alif/.vscode/cfs.tasks.json.eta",
+          "dst": "CM55_HE/.vscode/cfs.tasks.json",
+          "condition": "${context.soc.toLowerCase().startsWith('ae8') || context.soc.toLowerCase().startsWith('ab1')}"
         },
         {
           "src": "templates/.cfsdependencies.eta",
@@ -210,19 +235,20 @@
         },
         {
           "src": "templates/.vscode/settings.json.eta",
-          "dst": "${['max32657','max32658'].includes(context.soc.toLowerCase()) ? 'm33' : ['max32666'].includes(context.soc.toLowerCase()) ? 'm4-0': 'm4'}/.vscode/settings.json"
+          "dst": "${context.soc.toLowerCase().startsWith('ae8') || context.soc.toLowerCase().startsWith('ab1') ? 'CM55_HE' : ['max32657','max32658'].includes(context.soc.toLowerCase()) ? 'm33' : ['max32666'].includes(context.soc.toLowerCase()) ? 'm4-0': 'm4'}/.vscode/settings.json"
         },
         {
           "src": "templates/prj.conf.eta",
-          "dst": "${['max32657','max32658'].includes(context.soc.toLowerCase()) ? 'm33' : ['max32666'].includes(context.soc.toLowerCase()) ? 'm4-0': 'm4'}/prj.conf"
+          "dst": "${context.soc.toLowerCase().startsWith('ae8') || context.soc.toLowerCase().startsWith('ab1') ? 'CM55_HE' : ['max32657','max32658'].includes(context.soc.toLowerCase()) ? 'm33' : ['max32666'].includes(context.soc.toLowerCase()) ? 'm4-0': 'm4'}/prj.conf"
         },
         {
           "src": "templates/.vscode/launch.json.eta",
-          "dst": "${['max32657','max32658'].includes(context.soc.toLowerCase()) ? 'm33' : ['max32666'].includes(context.soc.toLowerCase()) ? 'm4-0': 'm4'}/.vscode/launch.json"
+          "dst": "${context.soc.toLowerCase().startsWith('ae8') || context.soc.toLowerCase().startsWith('ab1') ? 'CM55_HE' : ['max32657','max32658'].includes(context.soc.toLowerCase()) ? 'm33' : ['max32666'].includes(context.soc.toLowerCase()) ? 'm4-0': 'm4'}/.vscode/launch.json"
         },
         {
           "src": "templates/ozone-project.jdebug.eta",
-          "dst": "${['max32657','max32658'].includes(context.soc.toLowerCase()) ? 'm33/m33' : ['max32666'].includes(context.soc.toLowerCase()) ? 'm4-0/m4-0': 'm4/m4'}.jdebug"
+          "dst": "${['max32657','max32658'].includes(context.soc.toLowerCase()) ? 'm33/m33' : ['max32666'].includes(context.soc.toLowerCase()) ? 'm4-0/m4-0': 'm4/m4'}.jdebug",
+          "condition": "${context.soc.toLowerCase().startsWith('max')}"
         }
       ]
     }

@@ -24,11 +24,11 @@
 #warning Duplicate buffer names detected. Ensure all buffer names are unique.
 <%     } %>
 <%     if (getI2STxEnable()) { %>
-uint8_t <%= getI2STxBufferName() %>[<%= getI2SBufferLength() %>];
-uint8_t <%= getI2SRawDataBufferName() %>[<%= getI2SBufferLength() %>];
+<%= getI2SBufferType() %> <%= getI2STxBufferName() %>[<%= getI2SBufferLength() %>];
+<%= getI2SBufferType() %> <%= getI2SRawDataBufferName() %>[<%= getI2SBufferLength() %>];
 <%     } %>
 <%     if (getI2SRxEnable()) { %>
-uint8_t <%= getI2SRxBufferName() %>[<%= getI2SBufferLength() %>];
+<%= getI2SBufferType() %> <%= getI2SRxBufferName() %>[<%= getI2SBufferLength() %>];
 <%     } %>
 
 <%   } %>

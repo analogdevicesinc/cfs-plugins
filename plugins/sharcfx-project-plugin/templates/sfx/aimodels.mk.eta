@@ -113,9 +113,9 @@ ALL_TFLM_OBJS := $(sort $(TFLM_C_OBJS) $(TFLM_CXX_OBJS))
 
 define tflm_compile_rule
 $(TFLM_OBJ_DIR)/$(call clean_path,$(dir $(1)))/$(notdir $(basename $(1))).o: $(1)
-	@echo "Compiling $$<"
+	@echo "$(if $(filter %.c,$(1)),CC,CXX) $(patsubst $(TFLM_SRC_ROOT)/%,TFLM/%,$(1))"
 	@mkdir -p $$(dir $$@)
-	$(if $(filter %.c,$(1)),\
+	$$(Q)$(if $(filter %.c,$(1)),\
 		$(CC) $(CFLAGS) $(INCLUDES) $(TFLM_BUILD_INCLUDES) -c $$< -o $$@,\
 		$(CXX) $(CXXFLAGS) $(INCLUDES) $(TFLM_BUILD_INCLUDES) -c $$< -o $$@)
 endef
@@ -130,10 +130,10 @@ $(foreach src,$(ALL_TFLM_SRCS),$(eval $(call tflm_compile_rule,$(src))))
 
 # Build TFLM static library
 $(TFLM_TARGET): $(ALL_TFLM_OBJS)
-	@echo "Creating TFLM library"
+	@echo "AR $@"
 	@mkdir -p $(dir $@)
 	@rm -f $@
-	xt-ar -r $@ $^
+	$(Q)$(AR) -r $@ $^
 
 # Make the library target dependent on object files
 .PHONY: tflm_lib

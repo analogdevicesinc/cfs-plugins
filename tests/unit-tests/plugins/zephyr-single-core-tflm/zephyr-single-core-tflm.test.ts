@@ -36,7 +36,7 @@ runWorkspacePluginSuite(pluginInfo, {
     "{{core}}/src/main.cpp",
     "{{core}}/CMakeLists.txt",
     "{{core}}/README.rst",
-    "{{core}}/hello_world_f32.tflite",
+    "{{core}}/hello_world_i8.tflite",
     "{{core}}/.vscode/settings.json",
     "{{core}}/prj.conf",
     "{{core}}/.vscode/launch.json",
